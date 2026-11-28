@@ -30,7 +30,7 @@ function load() {
     location: { hash: '', search: '', pathname: '/' }, history: { replaceState() {} }, matchMedia: () => ({ matches: false }), navigator: {}
   };
   g.window = g;
-  const fn = new Function(...Object.keys(g), code + ';return {DRUGS,convert,amt,burnMap,b64e,b64d,APP_VER,smpCalc,SMP,REANIM,ANEST,ABX};');
+  const fn = new Function(...Object.keys(g), code + ';return {DRUGS,convert,amt,burnMap,b64e,b64d,APP_VER,smpCalc,SMP,REANIM,ANEST,ABX,REVIEW,revHTML};');
   return fn(...Object.values(g));
 }
 const C = load();
@@ -137,6 +137,19 @@ check('ссылка: только безопасные символы', { ok: /^
   check('Пуролаза болюс+инфузия 55 кг → инфузия 3,5 млн', { inf: rows('bi', 55)[1] }, { inf: '3 500 000 МЕ' });
   check('Пуролаза болюс+инфузия 74 кг → инфузия 4 млн', { inf: rows('bi', 74)[1] }, { inf: '4 000 000 МЕ' });
   check('Пуролаза болюс+инфузия 90 кг → инфузия 6 млн', { inf: rows('bi', 90)[1] }, { inf: '6 000 000 МЕ' });
+}
+
+// ---- 1б. статус сверки с РЛС у каждой карточки ----
+{
+  const ids = new Set([...C.DRUGS, ...C.SMP, ...C.REANIM, ...C.ANEST, ...C.ABX].map(d => d.id));
+  const stray = Object.keys(C.REVIEW).filter(id => !ids.has(id));
+  check('сверка: каждая запись REVIEW относится к существующей карточке', stray, []);
+  const bad = Object.entries(C.REVIEW).filter(([, v]) => !['part', 'alt', 'no', 'ref'].includes(v[0]) || (v[0] !== 'ref' && !v[1]));
+  check('сверка: у каждой записи есть статус и пояснение', bad.map(b => b[0]), []);
+  const no = Object.keys(C.REVIEW).filter(id => C.REVIEW[id][0] === 'no').sort();
+  check('сверка: не сверенные с РЛС', no, ['amoxiclav', 'at_dalteparin', 'at_edoxaban', 'ceftriaxone', 'dimetindene', 'loratadine', 'sterofundin', 'sugammadex']);
+  check('сверка: строка у сверенного препарата', /rev-ok.*Сверено с инструкцией в РЛС 28\.11\.2026\./.test(C.revHTML('ibuprofen')), true);
+  check('сверка: строка у несверенного препарата', /rev-no.*Проверьте по инструкции в упаковке/.test(C.revHTML('at_edoxaban')), true);
 }
 
 // ---- 2. снимок всех расчётов ----

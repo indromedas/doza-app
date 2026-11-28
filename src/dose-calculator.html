@@ -175,6 +175,13 @@ details.trace ol{margin:10px 0 0;padding-left:22px;display:grid;gap:4px;font:13p
 .src{border-top:1px dashed var(--line);padding-top:12px;font-size:13px;color:var(--muted);display:grid;gap:4px}
 .src .lbl{margin-right:6px}
 .src p{margin:0}
+.rev{display:flex;gap:7px;align-items:baseline;font-weight:500}
+.rev-ic{flex:none;display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;font-size:11px;font-weight:700;line-height:1;transform:translateY(2px)}
+.rev-ok{color:var(--ok)}
+.rev-ok .rev-ic,.rev-part .rev-ic{background:var(--ok-soft);color:var(--ok)}
+.rev-alt,.rev-no{color:var(--warn)}
+.rev-alt .rev-ic,.rev-no .rev-ic{background:var(--warn-soft)}
+.rev-ref .rev-ic{background:var(--line)}
 .empty{padding:28px 20px;color:var(--muted)}
 .empty h2{color:var(--ink);margin-bottom:6px}
 
@@ -495,7 +502,7 @@ footer b{color:var(--ink);font-weight:600}
   </main>
 
   <footer>
-    <p><b>Источники.</b> Инструкции по медицинскому применению из Регистра лекарственных средств России (rlsnet.ru), сверено в ноябре 2026 года. В карточке каждого препарата есть ссылка на страницу РЛС. Если в РЛС для препарата нет схемы дозирования, в карточке это отмечено.</p>
+    <p><b>Источники.</b> Инструкции по медицинскому применению из Регистра лекарственных средств России (rlsnet.ru), сверено в ноябре 2026 года. В карточке каждого препарата есть ссылка на страницу РЛС. Под каждым препаратом указано, сверен ли он с инструкцией в РЛС и что сверить не удалось.</p>
     <p><b>Вкладка СМП.</b> Состав — укладка общепрофильная по приказу Минздрава России от 28.10.2020 № 1165н. Дозы — из РЛС; где в РЛС схемы нет, они взяты из инструкции производителя или клинических рекомендаций, и в карточке это отмечено. Концентрации ампул — стандартные российские формы: сверяйте с ампулой в руках.</p>
     <p><b>Вкладка «АиР».</b> Только для врача анестезиолога-реаниматолога при возможности ИВЛ и мониторинга. Дозы — РЛС и инструкции препаратов; рокуроний при ожирении считается по идеальной массе, сугаммадекс — по фактической.</p>
     <p><b>Экстренная карточка.</b> Размеры оборудования, энергия разряда и дозы для реанимации по массе — по рекомендациям ERC 2021 и Национального совета по реанимации; нормы и ориентир массы — APLS.</p>
@@ -513,7 +520,7 @@ footer b{color:var(--ink);font-weight:600}
         <p><b>Ваши данные.</b> Возраст, пол, вес, рост и креатинин обрабатываются только на вашем устройстве и никуда не передаются. Избранное и последние 10 расчётов хранятся в памяти браузера на этом устройстве; историю можно очистить кнопкой под данными пациента. Регистрации, аналитики и рекламы нет.</p>
         <p><b>Нашли ошибку в дозе?</b> Сообщите — это важнее всего: напишите в Telegram <a href="https://t.me/endromedas" target="_blank" rel="noopener" data-tglink>@endromedas</a>.</p>
         <p><b>Права.</b> © 2026 indromedas. Использование для личной профессиональной работы — свободно. Копирование, изменение и распространение, в том числе коммерческое, — только с разрешения автора.</p>
-        <p class="ver">Версия <span id="verNum">25</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
+        <p class="ver">Версия <span id="verNum">26</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
       </div>
     </details>
   </footer>
@@ -624,6 +631,83 @@ const EMA=s=>['EMA — инструкция (SmPC)','https://www.ema.europa.eu/e
 const GRLS=['ГРЛС','https://grls.rosminzdrav.ru/'];
 const RLSD=(name,slug)=>[name+' — инструкция в РЛС',RLS+'drugs/'+slug];
 const AT_CHECK='Сверено с текстом инструкции в РЛС 28.11.2026 (техническая сверка, не клиническая проверка).';
+/* ================= Статус сверки с РЛС (28.11.2026) =================
+   Ключ — id карточки (одинаковые id в разных вкладках — один и тот же препарат).
+   Нет в списке — сверено с инструкцией в РЛС полностью.
+   part — сверено, кроме указанного; alt — в РЛС схемы дозирования нет, дозы по другому источнику;
+   no — не сверено с текстом РЛС; ref — справочная карточка без доз.
+   Подробности — docs/MEDICAL_VALIDATION.md. Меняя дозы препарата, обновите и эту запись. */
+const REV_DATE='28.11.2026';
+const REVIEW={
+  // не сверено
+  at_edoxaban:['no','в РЛС нет текста инструкции Ликсианы; режим — по инструкции EMA'],
+  at_dalteparin:['no','в карточке РЛС нет схемы дозирования Фрагмина'],
+  sugammadex:['no','в РЛС нет текста инструкции Брайдана'],
+  sterofundin:['no','в РЛС нет раздела о дозах; дозы — как для кристаллоидов'],
+  loratadine:['no','страница РЛС не открылась; дозы — по инструкции Кларитина'],
+  dimetindene:['no','в РЛС — только эмульсия для кожи; капли — по инструкции капель'],
+  amoxiclav:['no','в РЛС нет детских схем; дозы — по инструкции производителя'],
+  ceftriaxone:['no','на странице РЛС доз нет; дозы — по инструкции Роцефина'],
+  // сверено частично
+  at_rivaroxaban:['part','режимов 10, 15 и 20 мг — в РЛС описана только дозировка 2,5 мг'],
+  at_ticagrelor:['part','режима 90 мг после ОКС — в РЛС описана дозировка 60 мг'],
+  at_prasugrel:['part','снижения до 5 мг при массе < 60 кг — по инструкции EMA'],
+  at_asa:['part','нагрузочной дозы при ОКС — по клиническим рекомендациям'],
+  clarithromycin:['part','детской таблицы суспензии — в РЛС её нет'],
+  domperidone:['part','доз по массе — по инструкции Мотилиума'],
+  xylometazoline:['part','капель 0,05% детям 2–6 лет — по инструкциям детских форм'],
+  epinephrine:['part','доз по массе при анафилаксии и СЛР — по клиническим рекомендациям'],
+  amiodarone:['part','дозы при СЛР — по ERC 2021'],
+  diazepam:['part','детской дозы — по клиническим рекомендациям'],
+  lidocaine:['part','детской дозы при аритмии — по ERC 2021'],
+  prednisolone:['part','детской дозы в/в при шоке — в РЛС её нет'],
+  budesonide:['part','схемы при крупе — в инструкции её нет'],
+  aminophylline:['part','детской нагрузочной дозы в/в — в РЛС её нет'],
+  salbutamol:['part','доз для небулайзера — в тексте РЛС не найдены'],
+  tenecteplase:['part','таблицы доз по массе — по инструкции Метализе'],
+  captopril:['part','схемы при гипертоническом кризе — по клиническим рекомендациям'],
+  asa:['part','нагрузочной дозы — по клиническим рекомендациям'],
+  moxonidine:['part','дозы при кризе — по клиническим рекомендациям'],
+  propranolol:['part','разовой дозы — по инструкции Анаприлина'],
+  propafenone:['part','дозы 1–2 мг/кг — по инструкции Пропанорма'],
+  valproate:['part','в/в введения — по инструкции Конвулекса (в РЛС только приём внутрь)'],
+  glucose:['part','доз при гипогликемии — по клиническим рекомендациям и ERC 2021'],
+  nacl:['part','детских болюсов — по ERC 2021'],
+  bicarb:['part','детской дозы — по ERC 2021'],
+  metoclopramide:['part','детской дозы — по инструкции Церукала'],
+  chloropyramine_inj:['part','детских доз раствора — по инструкции Супрастина'],
+  rocuronium:['part','дозы 1 мг/кг для быстрой интубации — по инструкции Эсмерона'],
+  meropenem:['part','детских доз — по инструкции Меронема'],
+  // в РЛС схемы нет — дозы по другому источнику
+  amoxicillin:['alt','клиническим рекомендациям'],
+  cefazolin:['alt','инструкциям производителей и клиническим рекомендациям'],
+  vancomycin:['alt','инструкциям производителей и клиническим рекомендациям'],
+  midazolam:['alt','инструкции Дормикума'],
+  heparin:['alt','клиническим рекомендациям'],
+  heparin_an:['alt','клиническим рекомендациям'],
+  dopamine:['alt','общепринятому диапазону 2–20 мкг/кг/мин'],
+  isdn:['alt','инструкции Изокета'],
+  clonidine:['alt','инструкции раствора клонидина'],
+  pipecuronium:['alt','инструкции Ардуана'],
+  thiopental:['alt','клинической практике'],
+  tranexamic:['alt','инструкции Транексама, при травме — клиническим рекомендациям'],
+  acizol:['alt','инструкции производителя'],
+  ringer:['alt','клиническим рекомендациям и ERC 2021, как для кристаллоидов'],
+  acetate:['alt','клиническим рекомендациям и ERC 2021, как для кристаллоидов'],
+  paraffin:['alt','токсикологическому протоколу'],
+  // справочные карточки
+  lido_chg:['ref'],povidone:['ref'],chlorhexidine:['ref'],peroxide:['ref'],ethanol:['ref']
+};
+function revHTML(id){
+  const [k,t]=REVIEW[id]||['ok'];
+  const txt=k==='ok'?`Сверено с инструкцией в РЛС ${REV_DATE}`
+    :k==='part'?`Сверено с инструкцией в РЛС ${REV_DATE}, кроме ${t}`
+    :k==='alt'?`В РЛС нет схемы дозирования — дозы по ${t}`
+    :k==='no'?`Не сверено с инструкцией в РЛС: ${t}. Проверьте по инструкции в упаковке`
+    :'Справочная карточка без расчёта доз';
+  const ic={ok:'✓',part:'✓',alt:'!',no:'!',ref:'i'}[k];
+  return `<p class="rev rev-${k}"><span class="rev-ic" aria-hidden="true">${ic}</span><span>${txt}.</span></p>`;
+}
 const AT_NOTE='Схемы — по инструкциям (ГРЛС, EMA) и клиническим рекомендациям. Показание, длительность и сочетание с другими антитромботическими средствами определяет врач.';
 const IU=v=>nf(Math.round(v),0)+' МЕ';
 function atBase(r,p){
@@ -2370,7 +2454,7 @@ function renderMain(p){
 
   if(r.msgs.length)html+=`<ul class="msgs">${r.msgs.map(msgHTML).join('')}</ul>`;
   if(r.trace.length&&!stopped)html+=`<details class="trace"><summary>Как посчитано</summary><ol>${r.trace.map(t=>`<li>${t}</li>`).join('')}</ol></details>`;
-  html+=`<div class="src"><div><span class="lbl">Источник</span>${d.src.map(s=>`<a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a>`).join(' · ')}</div>${d.srcNote?`<p>${d.srcNote}</p>`:''}</div>`;
+  html+=`<div class="src">${revHTML(d.id)}<div><span class="lbl">Источник</span>${d.src.map(s=>`<a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a>`).join(' · ')}</div>${d.srcNote?`<p>${d.srcNote}</p>`:''}</div>`;
   html+='</div>';
   el.innerHTML=html;
 }
@@ -3247,7 +3331,7 @@ function renderKit(K,p){
   const who=p.ok?`${ageText(p)} · ${p.sex==='m'?'муж.':'жен.'} · ${nf(p.w,1)} кг${p.h?` · ${nf(p.h,0)} см`:''}`:'';
   const gid=K.key==='anest'?(d.agMap||d.g):K.key==='abx'?(d.xg||d.g):(d.sg||d.g);
   const grp=(K.groups.find(g=>g.id===gid)||{name:''}).name;
-  const srcHTML=`<div class="src"><div><span class="lbl">Источник</span>${d.src.map(s=>`<a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a>`).join(' · ')}</div>${d.srcNote?`<p>${d.srcNote}</p>`:''}</div>`;
+  const srcHTML=`<div class="src">${revHTML(d.id)}<div><span class="lbl">Источник</span>${d.src.map(s=>`<a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a>`).join(' · ')}</div>${d.srcNote?`<p>${d.srcNote}</p>`:''}</div>`;
   const head=status=>`<div class="res-head"><div><div class="eyebrow">${grp}</div><h2>${d.name}</h2>${d.brands?`<div class="brands">${d.brands}</div>`:''}${who?`<div class="who">${who}</div>`:''}</div><div class="pills">${favBtn(K.key,d.id)}${status?`<span class="pill ${status[0]}">${status[1]}</span>`:''}<span class="pill plain">${f.label}</span></div></div>`;
   const cardCopy=txt=>`<div class="label-card"><div class="ln"><span class="k">S.:</span><span>${txt}</span></div><div class="foot"><span class="copied" id="${K.key}Copied" aria-live="polite"></span>${tgShare(d.name+': '+txt.replace(/<[^>]+>/g,''))}<button type="button" class="copy" id="${K.key}CopyBtn">Скопировать</button></div></div>`;
   K.copy='';
@@ -3788,7 +3872,7 @@ function renderSclero(p){
     <div class="label-card"><div class="ln"><span class="k">S.:</span><span>${scCopy}</span></div><div class="foot"><span class="copied" id="scCopied" aria-live="polite"></span>${tgShare(scCopy)}<button type="button" class="copy" id="scCopyBtn">Скопировать</button></div></div>
     <ul class="msgs">${msgs.map(msgHTML).join('')}</ul>
     ${tableRows?`<h3 class="card-h">Суточный максимум при массе ${nf(p.w,1)} кг</h3><div class="rows">${tableRows}</div>`:''}
-    <div class="src"><div><span class="lbl">Источник</span>${D.src.map(s=>`<a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a>`).join(' · ')} — РЛС</div><p>${foam?'Соотношение 1 + 4 (метод Тессари) — Европейские рекомендации по склеротерапии; концентрации и объёмы — инструкция препарата.':'Концентрации, объёмы и пределы — инструкция препарата.'}</p></div></div>`;
+    <div class="src">${revHTML('sclero')}<div><span class="lbl">Источник</span>${D.src.map(s=>`<a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a>`).join(' · ')} — РЛС</div><p>${foam?'Соотношение 1 + 4 (метод Тессари) — Европейские рекомендации по склеротерапии; концентрации и объёмы — инструкция препарата.':'Концентрации, объёмы и пределы — инструкция препарата.'}</p></div></div>`;
   if(stopped)scCopy='';
 }
 document.addEventListener('change',e=>{
@@ -3902,8 +3986,9 @@ function startCode(){
 
 /* ================= Что нового ================= */
 // APP_VER должен совпадать с номером в sw.js (doza-vN) — build.py проверяет
-const APP_VER=25;
+const APP_VER=26;
 const CHANGES=[
+  {v:26,items:['Под каждым препаратом — сверен ли он с инструкцией в РЛС, а если нет, то что именно не сверено и откуда взяты дозы.']},
   {v:25,items:['Новая иконка приложения и знак в шапке — в одном стиле с ботом и каналом. Если калькулятор добавлен на главный экран, иконка обновится после переустановки ярлыка.']},
   {v:23,items:['Ссылка на расчёт из кнопки «В Telegram» теперь открывается прямо в боте.']},
   {v:22,items:['Все препараты калькулятора сверены с инструкциями в РЛС.','Пуролаза: второй болюс по таблице массы тела из инструкции (раньше мог быть завышен), болюс + инфузия при массе более 85 кг — 8 млн МЕ.','Беродуал детям 6–12 лет: 0,5–2 мл по инструкции; преднизолон в таблетках детям — суточная доза в 4–6 приёмов.','Подсказка, если на один приём выходит больше 4 таблеток или свечей.']},
