@@ -511,7 +511,7 @@ footer b{color:var(--ink);font-weight:600}
         <p><b>Это не медицинское изделие.</b> Калькулятор не зарегистрирован как медицинское изделие и не заменяет назначение врача, инструкцию к конкретной упаковке и клиническое мышление. Решение о дозе и способе введения принимает врач, который видит пациента.</p>
         <p><b>Без гарантий.</b> Авторы стараются поддерживать данные точными, но не гарантируют отсутствие ошибок и не несут ответственности за последствия применения расчётов. Перед введением сверяйте дозу с инструкцией и концентрацией в вашей ампуле.</p>
         <p><b>Ваши данные.</b> Возраст, пол, вес, рост и креатинин обрабатываются только на вашем устройстве и никуда не передаются. Избранное и последние 10 расчётов хранятся в памяти браузера на этом устройстве; историю можно очистить кнопкой под данными пациента. Регистрации, аналитики и рекламы нет.</p>
-        <p><b>Нашли ошибку в дозе?</b> Сообщите — это важнее всего: <a href="https://github.com/indromedas/doza-app/issues" target="_blank" rel="noopener">github.com/indromedas/doza-app/issues</a>.</p>
+        <p><b>Нашли ошибку в дозе?</b> Сообщите — это важнее всего: напишите в Telegram <a href="https://t.me/endromedas" target="_blank" rel="noopener" data-tglink>@endromedas</a>.</p>
         <p><b>Права.</b> © 2026 indromedas. Использование для личной профессиональной работы — свободно. Копирование, изменение и распространение, в том числе коммерческое, — только с разрешения автора.</p>
         <p class="ver">Версия <span id="verNum">25</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
       </div>
@@ -4078,6 +4078,12 @@ document.addEventListener('click',e=>{
     else if(inTg())tg.openLink(url);
     else window.open(url,'_blank','noopener');
   }catch(err){window.open(url,'_blank','noopener');}
+});
+// Ссылки t.me внутри Telegram открываем самим Telegram, а не браузером
+document.addEventListener('click',e=>{
+  const a=e.target.closest&&e.target.closest('a[data-tglink]');if(!a||!inTg())return;
+  const tg=window.Telegram&&window.Telegram.WebApp;
+  try{tg.openTelegramLink(a.href);e.preventDefault();}catch(err){}
 });
 function syncMine(){document.querySelectorAll('[data-mine]').forEach(c=>{c.checked=!!MINE[c.dataset.mine];});}
 
