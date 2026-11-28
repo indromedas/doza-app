@@ -71,7 +71,8 @@ a{color:var(--accent)}
 
 .top{background:var(--surface);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:14px;padding-block:18px}
-.rx{flex:none;width:46px;height:46px;display:grid;place-items:center;border:2px solid var(--accent);border-radius:9px;color:var(--accent);font:600 18px var(--font-num)}
+/* знак RX: форма — logo-mark.png (маска), цвет — из темы */
+.rx{flex:none;width:46px;height:46px;background:var(--accent);-webkit-mask:url(logo-mark.png) center/contain no-repeat;mask:url(logo-mark.png) center/contain no-repeat}
 h1{margin:0;font-size:clamp(20px,2.6vw,27px);font-weight:700;letter-spacing:-.015em;text-wrap:balance;line-height:1.2}
 .top p{margin:2px 0 0;color:var(--muted);font-size:14px}
 
@@ -313,7 +314,7 @@ footer p{margin:0}
 /* компактная шапка на телефоне */
 @media (max-width:720px){
   .top .wrap{padding-block:10px;gap:10px}
-  .rx{width:34px;height:34px;font-size:14px;border-radius:7px}
+  .rx{width:34px;height:34px}
   h1{font-size:19px}
   .top p{display:none}
 }
@@ -325,7 +326,7 @@ footer b{color:var(--ink);font-weight:600}
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="rx" aria-hidden="true">Rx</div>
+    <div class="rx" aria-hidden="true"></div>
     <div>
       <h1>Калькулятор дозировок</h1>
       <p>Разовая и суточная доза по возрасту, полу, весу и росту пациента — по инструкциям из РЛС</p>
@@ -536,7 +537,7 @@ footer b{color:var(--ink);font-weight:600}
         <p><b>Ваши данные.</b> Возраст, пол, вес, рост и креатинин обрабатываются только на вашем устройстве и никуда не передаются. Избранное и последние 10 расчётов хранятся в памяти браузера на этом устройстве; историю можно очистить кнопкой под данными пациента. Регистрации, аналитики и рекламы нет.</p>
         <p><b>Нашли ошибку в дозе?</b> Сообщите — это важнее всего: <a href="https://github.com/indromedas/doza-app/issues" target="_blank" rel="noopener">github.com/indromedas/doza-app/issues</a>.</p>
         <p><b>Права.</b> © 2026 indromedas. Использование для личной профессиональной работы — свободно. Копирование, изменение и распространение, в том числе коммерческое, — только с разрешения автора.</p>
-        <p class="ver">Версия <span id="verNum">24</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
+        <p class="ver">Версия <span id="verNum">25</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
       </div>
     </details>
   </footer>
@@ -3925,9 +3926,9 @@ function startCode(){
 
 /* ================= Что нового ================= */
 // APP_VER должен совпадать с номером в sw.js (doza-vN) — build.py проверяет
-const APP_VER=24;
+const APP_VER=25;
 const CHANGES=[
-  {v:24,items:['Новая иконка приложения — в одном стиле с ботом и каналом. Если калькулятор добавлен на главный экран, иконка обновится после переустановки ярлыка.']},
+  {v:25,items:['Новая иконка приложения и знак в шапке — в одном стиле с ботом и каналом. Если калькулятор добавлен на главный экран, иконка обновится после переустановки ярлыка.']},
   {v:23,items:['Ссылка на расчёт из кнопки «В Telegram» теперь открывается прямо в боте.']},
   {v:22,items:['Все препараты калькулятора сверены с инструкциями в РЛС.','Пуролаза: второй болюс по таблице массы тела из инструкции (раньше мог быть завышен), болюс + инфузия при массе более 85 кг — 8 млн МЕ.','Беродуал детям 6–12 лет: 0,5–2 мл по инструкции; преднизолон в таблетках детям — суточная доза в 4–6 приёмов.','Подсказка, если на один приём выходит больше 4 таблеток или свечей.']},
   {v:21,items:['СМП: исправлена детская доза дексаметазона — теперь разовая, по инструкции в РЛС (0,028–0,167 мг/кг каждые 12–24 ч).','Кнопка «Нашли ошибку?» в каждой карточке — собирает текст сообщения с расчётом.']},
