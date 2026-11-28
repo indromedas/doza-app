@@ -298,6 +298,14 @@ footer p{margin:0}
 .tile .tg{display:flex;gap:5px;flex-wrap:wrap}
 .tile .tg span{font:700 10.5px var(--font-ui);letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:6px;background:color-mix(in srgb,var(--tc) 16%,transparent);color:color-mix(in srgb,var(--tc) 75%,var(--ink))}
 @media (max-width:880px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{min-height:0;padding:12px;gap:6px;border-radius:16px}.tile.big{min-height:0;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}.tile.big .ic{grid-row:span 3}.tile .nm{margin-top:2px}.tile.big .nm{font-size:19px;margin:0}.tile .ic{width:40px;height:40px;border-radius:12px}.tile .ic svg{width:23px;height:23px}}
+.donate{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:22px 0 4px;padding:16px;border-radius:18px;border:1px solid color-mix(in srgb,#E5484D 28%,var(--line));background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,#E5484D 16%,transparent),transparent 60%),var(--surface)}
+.donate .d-ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#E5484D;background:color-mix(in srgb,#E5484D 16%,var(--surface))}
+.donate .d-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.donate .d-t{flex:1 1 220px;min-width:0;display:grid;gap:2px}
+.donate .d-t b{font-size:16px}
+.donate .d-t span{font-size:13px;color:var(--muted);line-height:1.4}
+.donate-btn{font:700 14px var(--font-ui);color:#fff;background:#E5484D;border:0;border-radius:12px;padding:10px 16px;cursor:pointer}
+.donate-btn[aria-disabled="true"]{background:var(--sunk);color:var(--muted);cursor:default}
 .bnav{display:none}
 @media (max-width:880px){
   .tabs{display:none}
@@ -381,6 +389,7 @@ footer b{color:var(--ink);font-weight:600}
     <div class="tiles" id="homeTiles"></div>
     <div id="homeFav"></div>
     <div id="homeRecent"></div>
+    <div id="homeDonate"></div>
   </section>
 
   <main class="layout">
@@ -565,8 +574,9 @@ footer b{color:var(--ink);font-weight:600}
         <p><b>Без гарантий.</b> Авторы стараются поддерживать данные точными, но не гарантируют отсутствие ошибок и не несут ответственности за последствия применения расчётов. Перед введением сверяйте дозу с инструкцией и концентрацией в вашей ампуле.</p>
         <p><b>Ваши данные.</b> Возраст, пол, вес, рост и креатинин обрабатываются только на вашем устройстве и никуда не передаются. Избранное и последние 10 расчётов хранятся в памяти браузера на этом устройстве; историю можно очистить кнопкой под данными пациента. Регистрации, аналитики и рекламы нет.</p>
         <p><b>Нашли ошибку в дозе?</b> Сообщите — это важнее всего: напишите в Telegram <a href="https://t.me/endromedas" target="_blank" rel="noopener" data-tglink>@endromedas</a>.</p>
+        <p><b>Поддержать проект.</b> RX бесплатный. Если он помогает в работе, можно поблагодарить разработчика добровольным переводом — за это не открываются никакие функции. <button type="button" class="copy" data-donate>Поддержать</button></p>
         <p><b>Права.</b> © 2026 indromedas. Использование для личной профессиональной работы — свободно. Копирование, изменение и распространение, в том числе коммерческое, — только с разрешения автора.</p>
-        <p class="ver">Версия <span id="verNum">28</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
+        <p class="ver">Версия <span id="verNum">29</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
       </div>
     </details>
   </footer>
@@ -4038,8 +4048,9 @@ function startCode(){
 
 /* ================= Что нового ================= */
 // APP_VER должен совпадать с номером в sw.js (doza-vN) — build.py проверяет
-const APP_VER=28;
+const APP_VER=29;
 const CHANGES=[
+  {v:29,items:['Кнопка «Поддержать проект» на главном экране и в разделе «О проекте». RX остаётся бесплатным, донат — только благодарность и ничего не открывает.']},
   {v:28,items:['Главный экран: плитки разделов, пациент, избранное и последние расчёты в одном месте.','На телефоне — нижняя панель: «Разделы», «Пациент», «Избранное», «История». В Telegram кнопка «Назад» возвращает к разделам.']},
   {v:27,items:['Убрана кнопка «Печать»: из Telegram она открывала расчёт во внешнем браузере. Поделиться расчётом можно кнопкой «В Telegram» или «Скопировать».']},
   {v:26,items:['Под каждым препаратом — сверен ли он с инструкцией в РЛС, а если нет, то что именно не сверено и откуда взяты дозы.']},
@@ -4220,7 +4231,21 @@ function renderHome(p){
   const rec=HIST.slice(0,3);
   $('#homeRecent').innerHTML=rec.length?`<div class="h-sec" id="homeRecentH"><h2>Последние расчёты</h2></div><div class="h-recent">${rec.map((e,i)=>`<button type="button" data-hist="${i}"><span class="t">${esc(e.title)}</span><span class="m">${TAB_NAMES[e.tab]||''} · ${esc(e.pt)}</span></button>`).join('')}</div>`:'';
   $('#homeTiles').innerHTML=homeTilesHTML();
+  $('#homeDonate').innerHTML=donateHTML();
 }
+/* ================= Поддержать проект ================= */
+// Ссылка на страницу сбора CloudTips. Пусто — кнопка неактивна.
+// Опубликовано 28.11.2026 по решению основателя до ответа медицинского юриста (docs/LEGAL_CHECKLIST, Г2).
+const DONATE_URL='https://pay.cloudtips.ru/p/cb4b7608';
+function donateHTML(){
+  return `<div class="donate"><span class="d-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 5.8-8 11-8 11z"/></svg></span><span class="d-t"><b>Поддержать проект</b><span>RX бесплатный и останется бесплатным. Если калькулятор помогает в работе, можно поблагодарить разработчика — донат ничего не открывает, это только спасибо.</span></span><button type="button" class="donate-btn" data-donate${DONATE_URL?'':' aria-disabled="true"'}>${DONATE_URL?'Поддержать':'Ссылка появится позже'}</button></div>`;
+}
+function openDonate(){
+  if(!DONATE_URL)return;
+  const tg=window.Telegram&&window.Telegram.WebApp;
+  try{if(inTg())tg.openLink(DONATE_URL);else window.open(DONATE_URL,'_blank','noopener');}catch(e){window.open(DONATE_URL,'_blank','noopener');}
+}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-donate]'))openDonate();});
 function openPatient(){
   if(curTab==='home')setTab(lastSec);
   $('aside.panel').classList.remove('pat-collapsed');
