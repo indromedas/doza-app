@@ -258,6 +258,56 @@ footer p{margin:0}
 .an .an-t{display:grid;gap:4px;flex:1 1 240px}
 .an ul{margin:4px 0 0;padding-left:18px;display:grid;gap:3px}
 .mine-tg{margin:-4px 0 12px;font-size:13.5px}
+/* ================= Главный экран и нижняя панель ================= */
+.on-home .layout,.on-home .tabs,.on-home .tab-hint{display:none}
+.secbar{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.secbar[hidden]{display:none}
+.sb-back{font:600 13.5px var(--font-ui);color:var(--accent);background:var(--accent-soft);border:0;border-radius:999px;padding:6px 12px 6px 9px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.sb-back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.secbar b{font-size:16px}
+@media (min-width:881px){.secbar b{display:none}}
+.home{padding-bottom:28px}
+.home[hidden]{display:none}
+.h-pat{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-bottom:12px}
+.h-pat .hp-l{font:700 11.5px var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.h-pat .hp-t{display:grid;gap:1px;flex:1 1 auto;min-width:0}.h-pat b{font-weight:600}.h-pat:not(.empty){flex-wrap:nowrap}
+.h-pat.empty{color:var(--muted);font-size:14px;background:transparent;border-style:dashed}
+.h-row{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.h-chip{font:600 13.5px var(--font-ui);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;max-width:100%}
+.h-chip .st{color:var(--warn)}
+.h-chip small{color:var(--muted);font-weight:500}
+.h-sec{display:flex;align-items:baseline;gap:8px;margin:18px 0 10px}
+.h-sec h2{margin:0;font-size:20px;letter-spacing:-.01em}
+.h-sec span{font-size:13px;color:var(--accent);font-weight:600}
+.h-empty{color:var(--muted);font-size:13.5px;margin:-4px 0 12px}
+.h-recent{display:grid;gap:6px;margin-bottom:6px}
+.h-recent button{display:grid;gap:1px;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer}
+.h-recent .t{font-weight:600;font-size:14px}
+.h-recent .m{font-size:12.5px;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{--tc:#4F7BFF;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:150px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;padding:14px;border-radius:18px;border:1px solid color-mix(in srgb,var(--tc) 30%,var(--line));background:radial-gradient(120% 100% at 100% 0%,color-mix(in srgb,var(--tc) 26%,transparent),transparent 62%),var(--surface);transition:transform .12s ease,border-color .12s ease}
+.tile:hover{border-color:color-mix(in srgb,var(--tc) 60%,var(--line))}
+.tile:active{transform:scale(.985)}
+.tile.big{grid-column:span 2;min-height:168px}
+.tile .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:var(--tc);background:color-mix(in srgb,var(--tc) 18%,var(--surface));box-shadow:0 6px 22px color-mix(in srgb,var(--tc) 30%,transparent)}
+.tile.big .ic{width:54px;height:54px;border-radius:16px}
+.tile .ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile .nm{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.2;margin-top:auto}
+.tile.big .nm{font-size:21px}
+.tile .sub{font-size:12.5px;color:var(--muted);line-height:1.35}
+.tile .tg{display:flex;gap:5px;flex-wrap:wrap}
+.tile .tg span{font:700 10.5px var(--font-ui);letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:6px;background:color-mix(in srgb,var(--tc) 16%,transparent);color:color-mix(in srgb,var(--tc) 75%,var(--ink))}
+@media (max-width:880px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{min-height:0;padding:12px;gap:6px;border-radius:16px}.tile.big{min-height:0;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}.tile.big .ic{grid-row:span 3}.tile .nm{margin-top:2px}.tile.big .nm{font-size:19px;margin:0}.tile .ic{width:40px;height:40px;border-radius:12px}.tile .ic svg{width:23px;height:23px}}
+.bnav{display:none}
+@media (max-width:880px){
+  .tabs{display:none}
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .bnav{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(440px,calc(100% - 24px));padding:6px;border-radius:22px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.28)}
+  .bnav button{display:flex;flex-direction:column;align-items:center;gap:2px;font:600 11px var(--font-ui);color:var(--muted);background:transparent;border:0;border-radius:16px;padding:7px 2px;cursor:pointer}
+  .bnav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .bnav button[aria-current="page"]{color:var(--accent-ink);background:var(--accent)}
+}
+@media print{.bnav{display:none}}
 .tab-hint{margin:-10px 0 16px;font-size:13px;line-height:1.45;color:var(--muted)}
 .empty .copy{margin-top:12px}
 .to-list{margin:-6px 0 12px}
@@ -324,7 +374,14 @@ footer b{color:var(--ink);font-weight:600}
     <button type="button" role="tab" id="tabAbx" data-tab="abx" aria-selected="false" aria-label="Антибиотики в/в"><span class="tab-full">Антибиотики в/в</span><span class="tab-short">Антибио-<br>тики в/в</span><span class="cnt" id="abxCnt">9</span></button>
     <button type="button" role="tab" id="tabCard" data-tab="card" aria-selected="false" aria-label="Экстренная карточка"><span class="tab-full">Экстренная карточка</span><span class="tab-short">Экстр.<br>карточка</span></button>
     <button type="button" role="tab" id="tabScales" data-tab="scales" aria-selected="false">Шкалы</button>  </nav>
+  <div class="secbar" id="secBar" hidden><button type="button" class="sb-back" data-go-home><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Все разделы</button><b id="secTitle"></b></div>
   <p class="tab-hint" id="tabHint"></p>
+  <section class="home" id="paneHome" hidden aria-label="Главный экран">
+    <div id="homePat"></div>
+    <div class="tiles" id="homeTiles"></div>
+    <div id="homeFav"></div>
+    <div id="homeRecent"></div>
+  </section>
 
   <main class="layout">
     <aside class="panel" aria-labelledby="patH">
@@ -509,10 +566,16 @@ footer b{color:var(--ink);font-weight:600}
         <p><b>Ваши данные.</b> Возраст, пол, вес, рост и креатинин обрабатываются только на вашем устройстве и никуда не передаются. Избранное и последние 10 расчётов хранятся в памяти браузера на этом устройстве; историю можно очистить кнопкой под данными пациента. Регистрации, аналитики и рекламы нет.</p>
         <p><b>Нашли ошибку в дозе?</b> Сообщите — это важнее всего: напишите в Telegram <a href="https://t.me/endromedas" target="_blank" rel="noopener" data-tglink>@endromedas</a>.</p>
         <p><b>Права.</b> © 2026 indromedas. Использование для личной профессиональной работы — свободно. Копирование, изменение и распространение, в том числе коммерческое, — только с разрешения автора.</p>
-        <p class="ver">Версия <span id="verNum">27</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
+        <p class="ver">Версия <span id="verNum">28</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
       </div>
     </details>
   </footer>
+<nav class="bnav" id="bnav" aria-label="Быстрый переход">
+  <button type="button" data-bn="home"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Разделы</button>
+  <button type="button" data-bn="pat"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c1.2-4 4.3-6 8-6s6.8 2 8 6"/></svg>Пациент</button>
+  <button type="button" data-bn="fav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg>Избранное</button>
+  <button type="button" data-bn="hist"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>История</button>
+</nav>
 </div>
 
 <script>
@@ -2341,9 +2404,10 @@ let curTab='main';
 function render(){
   const p=readPatient();
   renderMetrics(p);
-  if(KITS[curTab]){renderKit(KITS[curTab],p);if(curTab==='anest')renderAir(p);}else if(curTab==='card')renderCard(p);else if(curTab==='scales')renderScales(p);else if(curTab==='ceap')renderCeap();else if(curTab==='sclero')renderSclero(p);else renderMain(p);
+  if(KITS[curTab]){renderKit(KITS[curTab],p);if(curTab==='anest')renderAir(p);}else if(curTab==='card')renderCard(p);else if(curTab==='scales')renderScales(p);else if(curTab==='ceap')renderCeap();else if(curTab==='sclero')renderSclero(p);else if(curTab!=='home')renderMain(p);
   lastP=p;scheduleHist();
   syncTabHint();syncPicked(p);
+  if(curTab==='home')renderHome(p);
 }
 function renderMain(p){
   const d=cur();
@@ -3974,8 +4038,9 @@ function startCode(){
 
 /* ================= Что нового ================= */
 // APP_VER должен совпадать с номером в sw.js (doza-vN) — build.py проверяет
-const APP_VER=27;
+const APP_VER=28;
 const CHANGES=[
+  {v:28,items:['Главный экран: плитки разделов, пациент, избранное и последние расчёты в одном месте.','На телефоне — нижняя панель: «Разделы», «Пациент», «Избранное», «История». В Telegram кнопка «Назад» возвращает к разделам.']},
   {v:27,items:['Убрана кнопка «Печать»: из Telegram она открывала расчёт во внешнем браузере. Поделиться расчётом можно кнопкой «В Telegram» или «Скопировать».']},
   {v:26,items:['Под каждым препаратом — сверен ли он с инструкцией в РЛС, а если нет, то что именно не сверено и откуда взяты дозы.']},
   {v:25,items:['Новая иконка приложения и знак в шапке — в одном стиле с ботом и каналом. Если калькулятор добавлен на главный экран, иконка обновится после переустановки ярлыка.']},
@@ -4112,6 +4177,87 @@ document.addEventListener('click',e=>{
     $('#patH').scrollIntoView({block:'start',behavior:noMotion()?'auto':'smooth'});
   }
 });
+/* ================= Главный экран ================= */
+const SEC_NAME={main:'Амбулаторные формы',smp:'СМП · укладка 1165н',anest:'АиР',abx:'Антибиотики в/в',card:'Экстренная карточка',scales:'Шкалы',ceap:'CEAP',sclero:'Склеротерапия'};
+const HI={
+  smp:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7.5v9M7.5 12h9"/>',
+  card:'<path d="M12 20s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 5.8-8 11-8 11z"/><path d="M5 12h3.5l1.5-2.5 2.5 5 1.5-2.5H19"/>',
+  main:'<rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M10 9.1 14 14.9"/>',
+  anest:'<path d="M17 3l4 4M19 5l-9 9M13.5 4.5l6 6M7.5 12.5l4 4M9.5 14.5 4 20"/>',
+  abx:'<path d="M9 3h6M10 3v5.5L5.6 17a2.6 2.6 0 0 0 2.3 4h8.2a2.6 2.6 0 0 0 2.3-4L14 8.5V3"/><path d="M7.5 15h9"/>',
+  scales:'<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l3.5-5.5"/><circle cx="12" cy="17" r="1.2"/>',
+  sclero:'<path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/>',
+  ceap:'<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1"/><circle cx="4.8" cy="12" r="1"/><circle cx="4.8" cy="17.5" r="1"/>'
+};
+const HOME_TILES=[
+  {t:'smp',c:'#4F7BFF',big:1,sub:'Укладка скорой по приказу 1165н: доза и объём из ампулы',cnt:'smpCnt',tags:['Взрослые и дети']},
+  {t:'card',c:'#E5484D',big:1,nm:'Экстренная карточка',sub:'Реанимация по массе: трубка, разряд, дозы',tags:['ERC 2021']},
+  {t:'main',c:'#2E9E6A',nm:'Амбулаторные',sub:'Таблетки, суспензии, капли',cnt:'mainCnt'},
+  {t:'anest',c:'#8B5CF6',nm:'АиР',sub:'Перфузоры, капли, ожоги, Апгар',cnt:'anestCnt'},
+  {t:'abx',c:'#0EA5A4',nm:'Антибиотики',sub:'В/в, с поправкой на почки',cnt:'abxCnt'},
+  {t:'scales',c:'#D97706',nm:'Шкалы',sub:'Глазго, qSOFA, NEWS2'},
+  {t:'sclero',c:'#2B8FD6',nm:'Склеротерапия',sub:'Объём и пределы, пена'},
+  {t:'ceap',c:'#7C8AA5',nm:'CEAP',sub:'Классификация ХЗВ, 2020'}
+];
+function homeTilesHTML(){
+  return HOME_TILES.map(x=>{
+    const n=x.cnt?parseInt(($('#'+x.cnt)||{}).textContent,10):0;
+    const tags=(n?[`${n} ${plural(n,['препарат','препарата','препаратов'])}`]:[]).concat(x.tags||[]);
+    return `<button type="button" class="tile${x.big?' big':''}" style="--tc:${x.c}" data-go-tab="${x.t}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${HI[x.t]}</svg></span><span class="nm">${x.nm||SEC_NAME[x.t]}</span><span class="sub">${x.sub}</span>${tags.length?`<span class="tg">${tags.map(g=>`<span>${g}</span>`).join('')}</span>`:''}</button>`;
+  }).join('');
+}
+function favItems(){
+  return FAV.map(k=>{const [t,id]=k.split(':');const list=t==='main'?DRUGS:(KITS[t]&&KITS[t].list);const d=list&&list.find(x=>x.id===id);return d?{t,id,name:d.name}:null;}).filter(Boolean);
+}
+function renderHome(p){
+  $('#homePat').innerHTML=p&&p.ok
+    ?`<div class="h-pat"><div class="hp-t"><span class="hp-l">Пациент</span><b>${esc($('#patSumTxt').textContent)}</b></div><button type="button" class="copy" data-bn="pat">Изменить</button><button type="button" class="copy" data-home-new>Новый</button></div>`
+    :`<div class="h-pat empty">Выберите раздел — данные пациента вводятся один раз и действуют во всех разделах.</div>`;
+  const fav=favItems();
+  $('#homeFav').innerHTML=`<div class="h-sec" id="homeFavH"><h2>Избранное</h2>${fav.length?`<span>${fav.length}</span>`:''}</div>`+(fav.length
+    ?`<div class="h-row">${fav.map(f=>`<button type="button" class="h-chip" data-home-fav="${f.t}:${f.id}"><span class="st">★</span>${esc(f.name)}<small>${TAB_NAMES[f.t]||''}</small></button>`).join('')}</div>`
+    :`<p class="h-empty">Нажмите «☆» в карточке препарата — он появится здесь.</p>`);
+  const rec=HIST.slice(0,3);
+  $('#homeRecent').innerHTML=rec.length?`<div class="h-sec" id="homeRecentH"><h2>Последние расчёты</h2></div><div class="h-recent">${rec.map((e,i)=>`<button type="button" data-hist="${i}"><span class="t">${esc(e.title)}</span><span class="m">${TAB_NAMES[e.tab]||''} · ${esc(e.pt)}</span></button>`).join('')}</div>`:'';
+  $('#homeTiles').innerHTML=homeTilesHTML();
+}
+function openPatient(){
+  if(curTab==='home')setTab(lastSec);
+  $('aside.panel').classList.remove('pat-collapsed');
+  setTimeout(()=>$('#patH').scrollIntoView({block:'start',behavior:noMotion()?'auto':'smooth'}),30);
+}
+let tgBackSet=false;
+function syncTgBack(){
+  try{
+    const tg=window.Telegram&&window.Telegram.WebApp;
+    if(!tg||!tg.BackButton||!tg.platform||tg.platform==='unknown')return;
+    if(!tgBackSet){tg.BackButton.onClick(()=>setTab('home'));tgBackSet=true;}
+    if(curTab==='home')tg.BackButton.hide();else tg.BackButton.show();
+  }catch(e){}
+}
+document.addEventListener('click',e=>{
+  const t=e.target;if(!t.closest)return;
+  const g=t.closest('[data-go-tab]');
+  if(g){setTab(g.dataset.goTab);window.scrollTo({top:0});return;}
+  if(t.closest('[data-go-home]')){setTab('home');window.scrollTo({top:0});return;}
+  if(t.closest('[data-home-new]')){$('#newPatient').click();setTab('home');return;}
+  const f=t.closest('[data-home-fav]');
+  if(f){const [tab,id]=f.dataset.homeFav.split(':');gGo({tab,id});return;}
+  const b=t.closest('[data-bn]');
+  if(b){
+    const k=b.dataset.bn;
+    if(k==='home'){setTab('home');window.scrollTo({top:0,behavior:noMotion()?'auto':'smooth'});}
+    else if(k==='pat')openPatient();
+    else if(k==='fav'){setTab('home');setTimeout(()=>$('#homeFavH').scrollIntoView({block:'start',behavior:noMotion()?'auto':'smooth'}),30);}
+    else if(k==='hist'){
+      if(curTab==='home'&&HIST.length){$('#homeRecentH').scrollIntoView({block:'start',behavior:noMotion()?'auto':'smooth'});return;}
+      if(curTab==='home')setTab(lastSec);
+      $('aside.panel').classList.remove('pat-collapsed');
+      $('#histBox').open=true;
+      setTimeout(()=>$('#histBox').scrollIntoView({block:'start',behavior:noMotion()?'auto':'smooth'}),30);
+    }
+  }
+});
 /* ================= Сообщить об ошибке ================= */
 // Куда приходят сообщения: имя пользователя Telegram основателя без @. Пока пусто — открывается форма на GitHub.
 const FEEDBACK_TG='endromedas';
@@ -4214,13 +4360,21 @@ document.addEventListener('click',e=>{
   if(!(e.target.closest&&e.target.closest('.gsearch')))closeGSearch();
 });
 
-const TABS=['main','smp','anest','abx','card','scales','ceap','sclero'];
+const TABS=['home','main','smp','anest','abx','card','scales','ceap','sclero'];
+let lastSec='main';
 function setTab(t){
-  curTab=TABS.includes(t)?t:'main';
+  curTab=TABS.includes(t)?t:'home';
+  if(curTab!=='home')lastSec=curTab;
+  document.body.classList.toggle('on-home',curTab==='home');
+  $('#paneHome').hidden=curTab!=='home';
+  $('#secBar').hidden=curTab==='home';
+  $('#secTitle').textContent=SEC_NAME[curTab]||'';
+  document.querySelectorAll('.bnav [data-bn="home"]').forEach(b=>{if(curTab==='home')b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  syncTgBack();
   $('#paneMain').hidden=curTab!=='main';$('#paneSmp').hidden=curTab!=='smp';$('#paneAnest').hidden=curTab!=='anest';$('#paneCard').hidden=curTab!=='card';$('#paneAbx').hidden=curTab!=='abx';$('#paneScales').hidden=curTab!=='scales';$('#paneCeap').hidden=curTab!=='ceap';$('#paneSclero').hidden=curTab!=='sclero';
   document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===curTab)));
   syncTabHint();
-  const want=curTab==='main'?'':'#'+curTab;
+  const want=curTab==='home'?'':'#'+curTab;
   if(location.hash!==want){try{history.replaceState(null,'',want||location.pathname+location.search);}catch(e){}}
   render();
 }
@@ -4315,14 +4469,14 @@ Object.values(KITS).forEach(K=>{
   });
 });
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab);});
-window.addEventListener('hashchange',()=>{const t=location.hash.slice(1)||'main';if(t!==curTab)setTab(t);});
+window.addEventListener('hashchange',()=>{const t=location.hash.slice(1)||'home';if(t!==curTab)setTab(t);});
 
 renderDrugs();
 Object.values(KITS).forEach(renderKitDrugs);
 syncMine();filterDrugs();Object.values(KITS).forEach(K=>{if(E(K,'Q'))filterKit(K);});
 renderHist();
 $('#mainCnt').textContent=DRUGS.length;
-{const t=location.hash.slice(1);if(TABS.includes(t)&&t!=='main')setTab(t);else render();}
+{const t=location.hash.slice(1);setTab(TABS.includes(t)?t:'home');}
 {
   $('#verNum').textContent=APP_VER;
   const q=new URLSearchParams(location.search);
