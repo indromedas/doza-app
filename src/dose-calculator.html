@@ -258,17 +258,6 @@ footer p{margin:0}
 .an .an-t{display:grid;gap:4px;flex:1 1 240px}
 .an ul{margin:4px 0 0;padding-left:18px;display:grid;gap:3px}
 .mine-tg{margin:-4px 0 12px;font-size:13.5px}
-#printArea{display:none}
-@media print{
-  html,body{background:#fff!important}
-  body>*:not(#printArea){display:none!important}
-  #printArea{display:block!important;color:#000;font:11pt/1.45 var(--font-ui)}
-  #printArea *{color:#000!important;background:transparent!important;box-shadow:none!important;border-color:#999!important}
-  #printArea .pr-head{display:flex;justify-content:space-between;border-bottom:1px solid #000;padding-bottom:6px;margin-bottom:12px}
-  #printArea .pr-foot{margin-top:14px;font-size:9pt}
-  #printArea .figs{grid-template-columns:1.25fr 1fr 1fr!important}
-  @page{margin:14mm}
-}
 .tab-hint{margin:-10px 0 16px;font-size:13px;line-height:1.45;color:var(--muted)}
 .empty .copy{margin-top:12px}
 .to-list{margin:-6px 0 12px}
@@ -520,12 +509,11 @@ footer b{color:var(--ink);font-weight:600}
         <p><b>Ваши данные.</b> Возраст, пол, вес, рост и креатинин обрабатываются только на вашем устройстве и никуда не передаются. Избранное и последние 10 расчётов хранятся в памяти браузера на этом устройстве; историю можно очистить кнопкой под данными пациента. Регистрации, аналитики и рекламы нет.</p>
         <p><b>Нашли ошибку в дозе?</b> Сообщите — это важнее всего: напишите в Telegram <a href="https://t.me/endromedas" target="_blank" rel="noopener" data-tglink>@endromedas</a>.</p>
         <p><b>Права.</b> © 2026 indromedas. Использование для личной профессиональной работы — свободно. Копирование, изменение и распространение, в том числе коммерческое, — только с разрешения автора.</p>
-        <p class="ver">Версия <span id="verNum">26</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
+        <p class="ver">Версия <span id="verNum">27</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
       </div>
     </details>
   </footer>
 </div>
-<div id="printArea"></div>
 
 <script>
 (function(){
@@ -3481,7 +3469,7 @@ function favHTML(t,list){
 }
 const favBtn=(t,id)=>`<button type="button" class="fav" data-fav="${t}:${id}" aria-pressed="${isFav(t,id)}" title="${isFav(t,id)?'Убрать из моего набора':'Добавить в мой набор'}">${isFav(t,id)?'★ В моём наборе':'☆ В мой набор'}</button>`;
 const APP_URL='https://indromedas.github.io/doza-app/';
-const tgShare=txt=>`<a class="copy" data-tgshare data-text="${esc(String(txt).replace(/ /g,' '))}" href="https://t.me/share/url?url=${encodeURIComponent(APP_URL)}&text=${encodeURIComponent(String(txt).replace(/ /g,' '))}" target="_blank" rel="noopener">В Telegram</a><button type="button" class="copy" data-print>Печать</button><button type="button" class="copy report" data-report>Нашли ошибку?</button>`;
+const tgShare=txt=>`<a class="copy" data-tgshare data-text="${esc(String(txt).replace(/ /g,' '))}" href="https://t.me/share/url?url=${encodeURIComponent(APP_URL)}&text=${encodeURIComponent(String(txt).replace(/ /g,' '))}" target="_blank" rel="noopener">В Telegram</a><button type="button" class="copy report" data-report>Нашли ошибку?</button>`;
 document.addEventListener('click',e=>{
   const f=e.target.closest('[data-fav]');
   if(f){const [t,id]=f.dataset.fav.split(':');toggleFav(t,id);renderDrugs();Object.values(KITS).forEach(renderKitDrugs);filterDrugs();Object.values(KITS).forEach(K=>{if(E(K,'Q'))filterKit(K);});render();return;}
@@ -3986,8 +3974,9 @@ function startCode(){
 
 /* ================= Что нового ================= */
 // APP_VER должен совпадать с номером в sw.js (doza-vN) — build.py проверяет
-const APP_VER=26;
+const APP_VER=27;
 const CHANGES=[
+  {v:27,items:['Убрана кнопка «Печать»: из Telegram она открывала расчёт во внешнем браузере. Поделиться расчётом можно кнопкой «В Telegram» или «Скопировать».']},
   {v:26,items:['Под каждым препаратом — сверен ли он с инструкцией в РЛС, а если нет, то что именно не сверено и откуда взяты дозы.']},
   {v:25,items:['Новая иконка приложения и знак в шапке — в одном стиле с ботом и каналом. Если калькулятор добавлен на главный экран, иконка обновится после переустановки ярлыка.']},
   {v:23,items:['Ссылка на расчёт из кнопки «В Telegram» теперь открывается прямо в боте.']},
@@ -3996,7 +3985,7 @@ const CHANGES=[
   {v:19,items:['Компактнее на телефоне: после выбора препарата список и данные пациента сворачиваются в одну строку, а расчёт виден сразу. «Сменить» и «Изменить» раскрывают их обратно.']},
   {v:18,items:['Проще начать: подписи к вкладкам, а после выбора препарата экран сам переходит к расчёту.']},
   {v:17,items:['Антикоагулянты и антиагреганты сверены с инструкциями в РЛС: исправлены дозы надропарина, фондапаринукса и сулодексида, у каждого препарата — прямая ссылка на инструкцию.','Надропарин: добавлена профилактика у больных на постельном режиме.']},
-  {v:15,items:['Вкладка «Анестезиология» теперь называется «АиР»: скорость инфузии в каплях, ожоги с инфузией по Паркленду, шкалы Апгар и Сильвермана.','Кнопка «В Telegram» отправляет ссылку на готовый расчёт — коллега откроет тот же препарат с теми же данными пациента.','Печать и PDF схемы с датой.','«Мой набор»: отметьте свои препараты ☆ и включите «Только мой набор».']},
+  {v:15,items:['Вкладка «Анестезиология» теперь называется «АиР»: скорость инфузии в каплях, ожоги с инфузией по Паркленду, шкалы Апгар и Сильвермана.','Кнопка «В Telegram» отправляет ссылку на готовый расчёт — коллега откроет тот же препарат с теми же данными пациента.','«Мой набор»: отметьте свои препараты ☆ и включите «Только мой набор».']},
   {v:14,items:['Расчёт доз для всех антикоагулянтов и антиагрегантов с коррекцией по функции почек, массе и возрасту.']}
 ];
 const VER_KEY='doza-ver';
@@ -4022,27 +4011,7 @@ function checkVersion(){
   if(seen<APP_VER)showChanges(seen);
 }
 
-/* ================= Печать и PDF ================= */
-const RESULT_SEL={main:'#result',smp:'#smpResult',anest:'#anestResult',abx:'#abxResult',sclero:'#scResult',ceap:'#ceapResult'};
 const inTg=()=>{const tg=window.Telegram&&window.Telegram.WebApp;return !!(tg&&tg.platform&&tg.platform!=='unknown');};
-function doPrint(panel){
-  if(!panel)return;
-  if(inTg()){
-    // в Telegram печати нет — открываем тот же расчёт в браузере и печатаем там
-    const code=shareCode(),url=APP_URL+'?'+(code?'s='+code+'&':'')+'print=1';
-    try{window.Telegram.WebApp.openLink(url);}catch(err){window.open(url,'_blank');}
-    return;
-  }
-  const d=new Date(),pad=n=>String(n).padStart(2,'0');
-  const when=`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  const area=$('#printArea');
-  area.innerHTML=`<div class="pr-head"><b>Калькулятор дозировок</b><span>${when}</span></div>${panel.innerHTML}<p class="pr-foot">Справочный расчёт. Не заменяет назначение врача и инструкцию по применению.</p>`;
-  area.querySelectorAll('button,[data-tgshare],.copied,.fav').forEach(x=>x.remove());
-  area.querySelectorAll('details').forEach(x=>x.open=true);
-  area.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
-  window.print();
-}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-print]');if(b)doPrint(b.closest('.panel'));});
 
 /* ================= Мой набор ================= */
 const MINE_KEY='doza-mine';
@@ -4356,14 +4325,13 @@ $('#mainCnt').textContent=DRUGS.length;
 {const t=location.hash.slice(1);if(TABS.includes(t)&&t!=='main')setTab(t);else render();}
 {
   $('#verNum').textContent=APP_VER;
-  const q=new URLSearchParams(location.search),wantPrint=q.get('print')==='1';
+  const q=new URLSearchParams(location.search);
   let done=false;
   const apply=c=>{
     if(done||!c)return;
     if(!openShared(c))return;
     done=true;
     if(q.get('s')){try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}}
-    if(wantPrint)setTimeout(()=>doPrint($(RESULT_SEL[curTab])),800);
   };
   apply(startCode());
   const tgStart=()=>{const tg=window.Telegram&&window.Telegram.WebApp;if(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)apply(tg.initDataUnsafe.start_param);};
