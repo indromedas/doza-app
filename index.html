@@ -225,7 +225,7 @@ details.trace ol{margin:10px 0 0;padding-left:22px;display:grid;gap:4px;font:13p
 .row .v{font:600 18px var(--font-num);color:var(--accent)}
 .row .s{font-size:13px;color:var(--muted)}
 .row.total .v{color:var(--ink)}
-@media (max-width:560px){.row{grid-template-columns:minmax(0,1fr) auto}.row .s{grid-column:1/-1}}
+@media (max-width:560px){.row{grid-template-columns:minmax(0,1fr) fit-content(60%)}.row .v{text-align:right;overflow-wrap:anywhere}.row .s{grid-column:1/-1}}
 .info-text{font-size:14.5px;line-height:1.55;margin:0}
 .linkbtn{font:600 14px var(--font-ui);border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:9px 14px;cursor:pointer;justify-self:start}
 .chips.regs label{border-radius:8px}
@@ -600,7 +600,7 @@ footer b{color:var(--ink);font-weight:600}
         <p><b>Нашли ошибку в дозе?</b> Сообщите — это важнее всего: напишите в Telegram <a href="https://t.me/endromedas" target="_blank" rel="noopener" data-tglink>@endromedas</a>.</p>
         <p><b>Поддержать проект.</b> RX бесплатный. Если он помогает в работе, можно поблагодарить разработчика добровольным переводом — за это не открываются никакие функции. <button type="button" class="copy" data-donate>Поддержать</button></p>
         <p><b>Права.</b> © 2026 indromedas. Использование для личной профессиональной работы — свободно. Копирование, изменение и распространение, в том числе коммерческое, — только с разрешения автора.</p>
-        <p class="ver">Версия <span id="verNum">29</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
+        <p class="ver">Версия <span id="verNum">30</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
       </div>
     </details>
   </footer>
@@ -4072,8 +4072,9 @@ function startCode(){
 
 /* ================= Что нового ================= */
 // APP_VER должен совпадать с номером в sw.js (doza-vN) — build.py проверяет
-const APP_VER=29;
+const APP_VER=30;
 const CHANGES=[
+  {v:30,items:['Экстренная карточка и таблицы на узком экране: подпись и значение больше не наезжают друг на друга.']},
   {v:29,items:['Кнопка «Поддержать проект» на главном экране и в разделе «О проекте». RX остаётся бесплатным, донат — только благодарность и ничего не открывает.']},
   {v:28,items:['Главный экран: плитки разделов, пациент, избранное и последние расчёты в одном месте.','На телефоне — нижняя панель: «Разделы», «Пациент», «Избранное», «История». В Telegram кнопка «Назад» возвращает к разделам.']},
   {v:27,items:['Убрана кнопка «Печать»: из Telegram она открывала расчёт во внешнем браузере. Поделиться расчётом можно кнопкой «В Telegram» или «Скопировать».']},
