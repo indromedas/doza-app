@@ -321,6 +321,21 @@ footer p{margin:0}
 .tile .tg{display:flex;gap:5px;flex-wrap:wrap}
 .tile .tg span{font:700 10.5px var(--font-ui);letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:6px;background:color-mix(in srgb,var(--tc) 16%,transparent);color:color-mix(in srgb,var(--tc) 75%,var(--ink))}
 @media (max-width:880px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{min-height:0;padding:12px;gap:6px;border-radius:16px}.tile.big{min-height:0;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}.tile.big .ic{grid-row:span 3}.tile .nm{margin-top:2px}.tile.big .nm{font-size:19px;margin:0}.tile .ic{width:40px;height:40px;border-radius:12px}.tile .ic svg{width:23px;height:23px}}
+.peds-tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+.peds-tbl th,.peds-tbl td{padding:7px 6px;text-align:center;border-bottom:1px solid var(--line)}
+.peds-tbl th:first-child,.peds-tbl td:first-child{text-align:left;color:var(--muted);font-weight:600;font-family:var(--font-ui);font-size:12.5px}
+.peds-tbl td{font-family:var(--font-num)}
+.peds-tbl .cur{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.tbl-wrap{overflow-x:auto;margin:0 -4px}
+.tox-list{display:grid;gap:10px}
+.tox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:8px;background:var(--surface)}
+.tox b{font-size:15px}
+.tox .ab{display:flex;gap:8px;flex-wrap:wrap}
+.tox .ab button{font:600 13.5px var(--font-ui);color:var(--accent);background:var(--accent-soft);border:0;border-radius:999px;padding:7px 12px;cursor:pointer}
+.tox .src-t{font-size:12.5px;color:var(--muted);line-height:1.4}
+.share-card{border-color:color-mix(in srgb,#4F7BFF 30%,var(--line))!important;background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,#4F7BFF 16%,transparent),transparent 60%),var(--surface)!important}
+.share-card .d-ic{color:#4F7BFF!important;background:color-mix(in srgb,#4F7BFF 16%,var(--surface))!important}
+.share-card .donate-btn{background:#4F7BFF}
 .donate{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:22px 0 4px;padding:16px;border-radius:18px;border:1px solid color-mix(in srgb,#E5484D 28%,var(--line));background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,#E5484D 16%,transparent),transparent 60%),var(--surface)}
 .donate .d-ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#E5484D;background:color-mix(in srgb,#E5484D 16%,var(--surface))}
 .donate .d-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -413,6 +428,7 @@ footer b{color:var(--ink);font-weight:600}
     <div class="tiles" id="homeTiles"></div>
     <div id="homeFav"></div>
     <div id="homeRecent"></div>
+    <div id="homeShare"></div>
     <div id="homeDonate"></div>
   </section>
 
@@ -553,6 +569,8 @@ footer b{color:var(--ink);font-weight:600}
       <div class="panel" id="scForm"></div>
       <div class="panel result" id="scResult" aria-live="polite"></div>
      </div>
+     <div class="work-pane" id="panePeds" hidden><div class="panel result" id="pedsResult" aria-live="polite"></div></div>
+     <div class="work-pane" id="paneTox" hidden><div class="panel result" id="toxResult"></div></div>
      <div class="work-pane" id="paneCard" hidden>
       <div class="panel result" id="cardResult" aria-live="polite"></div>
      </div>
@@ -598,9 +616,10 @@ footer b{color:var(--ink);font-weight:600}
         <p><b>Без гарантий.</b> Авторы стараются поддерживать данные точными, но не гарантируют отсутствие ошибок и не несут ответственности за последствия применения расчётов. Перед введением сверяйте дозу с инструкцией и концентрацией в вашей ампуле.</p>
         <p><b>Ваши данные.</b> Возраст, пол, вес, рост и креатинин обрабатываются только на вашем устройстве и никуда не передаются. Избранное и последние 10 расчётов хранятся в памяти браузера на этом устройстве; историю можно очистить кнопкой под данными пациента. Регистрации, аналитики и рекламы нет.</p>
         <p><b>Нашли ошибку в дозе?</b> Сообщите — это важнее всего: напишите в Telegram <a href="https://t.me/endromedas" target="_blank" rel="noopener" data-tglink>@endromedas</a>.</p>
+        <p><b>Рассказать коллегам.</b> Если RX пригодился — отправьте его тем, кому он тоже поможет. <button type="button" class="copy" data-share-bot>Поделиться ботом</button></p>
         <p><b>Поддержать проект.</b> RX бесплатный. Если он помогает в работе, можно поблагодарить разработчика добровольным переводом — за это не открываются никакие функции. <button type="button" class="copy" data-donate>Поддержать</button></p>
         <p><b>Права.</b> © 2026 indromedas. Использование для личной профессиональной работы — свободно. Копирование, изменение и распространение, в том числе коммерческое, — только с разрешения автора.</p>
-        <p class="ver">Версия <span id="verNum">30</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
+        <p class="ver">Версия <span id="verNum">31</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
       </div>
     </details>
   </footer>
@@ -2438,7 +2457,7 @@ let curTab='main';
 function render(){
   const p=readPatient();
   renderMetrics(p);
-  if(KITS[curTab]){renderKit(KITS[curTab],p);if(curTab==='anest')renderAir(p);}else if(curTab==='card')renderCard(p);else if(curTab==='scales')renderScales(p);else if(curTab==='ceap')renderCeap();else if(curTab==='sclero')renderSclero(p);else if(curTab!=='home')renderMain(p);
+  if(KITS[curTab]){renderKit(KITS[curTab],p);if(curTab==='anest')renderAir(p);}else if(curTab==='card')renderCard(p);else if(curTab==='peds')renderPeds(p);else if(curTab==='tox')renderTox(p);else if(curTab==='scales')renderScales(p);else if(curTab==='ceap')renderCeap();else if(curTab==='sclero')renderSclero(p);else if(curTab!=='home')renderMain(p);
   lastP=p;scheduleHist();
   syncTabHint();syncPicked(p);
   if(curTab==='home')renderHome(p);
@@ -4072,8 +4091,9 @@ function startCode(){
 
 /* ================= Что нового ================= */
 // APP_VER должен совпадать с номером в sw.js (doza-vN) — build.py проверяет
-const APP_VER=30;
+const APP_VER=31;
 const CHANGES=[
+  {v:31,items:['Новый раздел «Детские нормы»: ЧДД, ЧСС и АД по возрасту — таблица ERC 2025.','Новый раздел «Антидоты»: отравление → антидот → карточка с дозой по массе, показания из РЛС.','Кнопка «Поделиться» — отправить RX коллеге в один тап.']},
   {v:30,items:['Экстренная карточка и таблицы на узком экране: подпись и значение больше не наезжают друг на друга.']},
   {v:29,items:['Кнопка «Поддержать проект» на главном экране и в разделе «О проекте». RX остаётся бесплатным, донат — только благодарность и ничего не открывает.']},
   {v:28,items:['Главный экран: плитки разделов, пациент, избранное и последние расчёты в одном месте.','На телефоне — нижняя панель: «Разделы», «Пациент», «Избранное», «История». В Telegram кнопка «Назад» возвращает к разделам.']},
@@ -4138,7 +4158,9 @@ const TAB_DESC={
   anest:'АиР — анестезиология и реанимация: препараты, перфузоры, капли, ожоги, оценка новорождённого.',
   abx:'Антибиотики в/в: дозы для стационара с поправкой на функцию почек.',
   card:'Экстренная карточка: всё для реанимации по массе — интубационная трубка, разряд, дозы.',
-  scales:'Шкалы: Глазго, qSOFA и NEWS2.'
+  scales:'Шкалы: Глазго, qSOFA и NEWS2.',
+  peds:'Детские нормы: ЧДД, ЧСС и АД по возрасту — таблица ERC 2025.',
+  tox:'Антидоты: отравление → антидот → расчёт дозы по массе пациента.'
 };
 function syncTabHint(){const h=$('#tabHint');if(h)h.textContent=TAB_DESC[curTab]||'';}
 const noMotion=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -4214,7 +4236,7 @@ document.addEventListener('click',e=>{
   }
 });
 /* ================= Главный экран ================= */
-const SEC_NAME={main:'Амбулаторные формы',smp:'СМП · укладка 1165н',anest:'АиР',abx:'Антибиотики в/в',card:'Экстренная карточка',scales:'Шкалы',ceap:'CEAP',sclero:'Склеротерапия'};
+const SEC_NAME={peds:'Детские нормы',tox:'Антидоты',main:'Амбулаторные формы',smp:'СМП · укладка 1165н',anest:'АиР',abx:'Антибиотики в/в',card:'Экстренная карточка',scales:'Шкалы',ceap:'CEAP',sclero:'Склеротерапия'};
 const HI={
   smp:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7.5v9M7.5 12h9"/>',
   card:'<path d="M12 20s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 5.8-8 11-8 11z"/><path d="M5 12h3.5l1.5-2.5 2.5 5 1.5-2.5H19"/>',
@@ -4223,6 +4245,8 @@ const HI={
   abx:'<path d="M9 3h6M10 3v5.5L5.6 17a2.6 2.6 0 0 0 2.3 4h8.2a2.6 2.6 0 0 0 2.3-4L14 8.5V3"/><path d="M7.5 15h9"/>',
   scales:'<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l3.5-5.5"/><circle cx="12" cy="17" r="1.2"/>',
   sclero:'<path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/>',
+  peds:'<circle cx="12" cy="7" r="3.2"/><path d="M6.5 21v-3.5a5.5 5.5 0 0 1 11 0V21"/><path d="M9.5 14.5h5"/>',
+  tox:'<path d="M9 3h6M10 3v4.5l-4 7.5a3 3 0 0 0 2.6 4.5h6.8a3 3 0 0 0 2.6-4.5l-4-7.5V3"/><path d="M9.5 13.5l5 3M14.5 13.5l-5 3"/>',
   ceap:'<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1"/><circle cx="4.8" cy="12" r="1"/><circle cx="4.8" cy="17.5" r="1"/>'
 };
 const HOME_TILES=[
@@ -4232,6 +4256,8 @@ const HOME_TILES=[
   {t:'anest',c:'#8B5CF6',nm:'АиР',sub:'Перфузоры, капли, ожоги, Апгар',cnt:'anestCnt'},
   {t:'abx',c:'#0EA5A4',nm:'Антибиотики',sub:'В/в, с поправкой на почки',cnt:'abxCnt'},
   {t:'scales',c:'#D97706',nm:'Шкалы',sub:'Глазго, qSOFA, NEWS2'},
+  {t:'peds',c:'#EC4899',nm:'Детские нормы',sub:'ЧДД, ЧСС, АД по возрасту',tags:['ERC 2025']},
+  {t:'tox',c:'#65A30D',nm:'Антидоты',sub:'Отравление → антидот → доза',tags:['Показания РЛС']},
   {t:'sclero',c:'#2B8FD6',nm:'Склеротерапия',sub:'Объём и пределы, пена'},
   {t:'ceap',c:'#7C8AA5',nm:'CEAP',sub:'Классификация ХЗВ, 2020'}
 ];
@@ -4256,8 +4282,111 @@ function renderHome(p){
   const rec=HIST.slice(0,3);
   $('#homeRecent').innerHTML=rec.length?`<div class="h-sec" id="homeRecentH"><h2>Последние расчёты</h2></div><div class="h-recent">${rec.map((e,i)=>`<button type="button" data-hist="${i}"><span class="t">${esc(e.title)}</span><span class="m">${TAB_NAMES[e.tab]||''} · ${esc(e.pt)}</span></button>`).join('')}</div>`:'';
   $('#homeTiles').innerHTML=homeTilesHTML();
+  $('#homeShare').innerHTML=shareHTML();
   $('#homeDonate').innerHTML=donateHTML();
 }
+/* ================= Детские нормы (ERC 2025) =================
+   ERC Guidelines 2025: Paediatric Life Support, Table 2 «Approximate normal values for respiratory rate,
+   heart rate and blood pressure» (Resuscitation 2025;215:110767). Между возрастами — промежуточные значения
+   (линейная интерполяция), как требует примечание к таблице. Сверено с PDF 29.11.2026. */
+const ERC_PEDS={
+  ages:[1,12,24,60,120,216],
+  labels:['1 мес','1 год','2 года','5 лет','10 лет','18 лет'],
+  rows:[
+    ['rrHi','ЧДД, верхняя граница',[60,50,40,30,25,20]],
+    ['rrLo','ЧДД, нижняя граница',[25,20,18,17,14,12]],
+    ['hrHi','ЧСС, верхняя граница',[180,170,160,140,120,100]],
+    ['hrLo','ЧСС, нижняя граница',[110,100,90,70,60,60]],
+    ['sbp50','САД, p50',[75,95,98,100,110,120]],
+    ['sbp10','САД, p10',[55,75,77,80,85,105]],
+    ['sbp5','САД, p5',[50,70,73,75,80,90]],
+    ['map50','СрАД, p50',[55,70,73,75,75,75]],
+    ['map10','СрАД, p10',[45,55,58,60,60,65]],
+    ['map5','СрАД, p5',[40,50,53,55,55,60]]
+  ]
+};
+function pedsNorms(m){
+  const A=ERC_PEDS.ages,o={};
+  const mm=Math.min(Math.max(m,A[0]),A[A.length-1]);
+  let i=0;while(i<A.length-2&&mm>A[i+1])i++;
+  const f=(mm-A[i])/(A[i+1]-A[i]);
+  ERC_PEDS.rows.forEach(([k,,v])=>{o[k]=Math.round(v[i]+(v[i+1]-v[i])*f);});
+  o.exact=A.indexOf(mm);o.under=m<A[0];o.over=m>A[A.length-1];
+  return o;
+}
+function renderPeds(p){
+  const el=$('#pedsResult');
+  const y=val('ageY'),mo=val('ageMo');
+  const bad=(y==null&&mo==null)||Number.isNaN(y)||Number.isNaN(mo);
+  const tbl=cur=>`<div class="tbl-wrap"><table class="peds-tbl"><thead><tr><th>Возраст</th>${ERC_PEDS.labels.map((l,i)=>`<th${i===cur?' class="cur"':''}>${l}</th>`).join('')}</tr></thead><tbody>${ERC_PEDS.rows.map(([,n,v])=>`<tr><td>${n}</td>${v.map((x,i)=>`<td${i===cur?' class="cur"':''}>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const src=`<div class="src"><p class="rev rev-ok"><span class="rev-ic" aria-hidden="true">✓</span><span>Сверено с таблицей ERC 2025 (29.11.2026).</span></p><div><span class="lbl">Источник</span><a href="https://doi.org/10.1016/j.resuscitation.2025.110767" target="_blank" rel="noopener">ERC Guidelines 2025: Paediatric Life Support, Table 2</a></div><p>АД — перцентили для ребёнка со средним (50-й перцентиль) ростом. Между возрастами в таблице — промежуточные значения, как рекомендует ERC. Это ориентир: оценивайте ребёнка по совокупности признаков.</p></div>`;
+  if(bad){
+    el.innerHTML=`<div class="res-head"><div><div class="eyebrow">ERC 2025</div><h2>Детские нормы</h2></div></div><div class="res-body"><p class="info-text">Укажите возраст ребёнка — появятся границы ЧДД и ЧСС и перцентили АД для этого возраста. Пока — вся таблица.</p>${tbl(-1)}${src}</div>`;
+    return;
+  }
+  const m=Math.floor((y||0)*12+(mo||0)),n=pedsNorms(m);
+  const msgs=[];
+  if(n.under)msgs.push({lvl:'warn',t:'Таблица ERC начинается с 1 месяца. Для новорождённых используйте нормы неонатологии; ниже — значения для 1 месяца как ориентир.'});
+  if(n.over)msgs.push({lvl:'info',t:'Старше 18 лет — показаны значения для 18 лет.'});
+  if(n.exact<0&&!n.under&&!n.over)msgs.push({lvl:'info',t:'Возраст между опорными точками таблицы — значения рассчитаны как промежуточные.'});
+  const fig=(lab,v,u,sub)=>`<div class="fig"><span class="lab">${lab}</span><span class="val">${v} <small>${u}</small></span><span class="sub">${sub}</span></div>`;
+  el.innerHTML=`<div class="res-head"><div><div class="eyebrow">ERC 2025 · норма для возраста</div><h2>Детские нормы</h2><div class="who">${ageText({ageM:m,ageY:m/12})}</div></div></div>
+  <div class="res-body">
+    <div class="figs">${fig('ЧДД',`${n.rrLo}–${n.rrHi}`,'/мин','нормальный диапазон')}${fig('ЧСС',`${n.hrLo}–${n.hrHi}`,'/мин','нормальный диапазон')}${fig('САД',n.sbp50,'мм рт. ст.',`p50 · p10 ${n.sbp10} · p5 ${n.sbp5}`)}</div>
+    <div class="rows"><div class="row"><span class="k">Среднее АД</span><span class="v">${n.map50}</span><span class="s">p50; p10 — ${n.map10}, p5 — ${n.map5} мм рт. ст.</span></div><div class="row"><span class="k">САД ниже p5</span><span class="v">&lt; ${n.sbp5}</span><span class="s">мм рт. ст. — ниже 5-го перцентиля для возраста</span></div></div>
+    ${msgs.length?`<ul class="msgs">${msgs.map(msgHTML).join('')}</ul>`:''}
+    <h3 class="card-h">Вся таблица ERC 2025</h3>${tbl(n.exact)}
+    ${src}
+  </div>`;
+}
+
+/* ================= Антидоты =================
+   Навигатор: отравление → антидот → карточка с расчётом дозы (дозы уже сверены с РЛС в укладке).
+   Показания — дословно из раздела «Применение вещества» РЛС (сверено 29.11.2026). */
+const TOX=[
+  {p:'Опиоиды',d:'морфин, тримеперидин, фентанил, бупренорфин, буторфанол, налбуфин',a:[['Налоксон','naloxone']],s:'РЛС, налоксон: «острая интоксикация наркотическими анальгетиками».'},
+  {p:'Бензодиазепины',d:'',a:[['Флумазенил','flumazenil','rean']],s:'РЛС, флумазенил: «устранение центральных эффектов бензодиазепинов… отравления бензодиазепинами».'},
+  {p:'ФОС и антихолинэстеразные средства',d:'фосфорорганические соединения, м-холиностимуляторы',a:[['Атропин','atropine'],['Карбоксим','carboxime']],s:'РЛС, атропин: «отравление м-холиностимуляторами и антихолинэстеразными ЛС… в т.ч. фосфорорганическими соединениями». Карбоксим — на фоне атропина.'},
+  {p:'Холиноблокаторы',d:'атропиноподобные средства',a:[['Галантамин','galantamine']],s:'РЛС, галантамин: «интоксикация холиноблокирующими ЛС».'},
+  {p:'Парацетамол',d:'',a:[['Ацетилцистеин в/в','acetylcysteine_inj','rean']],s:'РЛС, ацетилцистеин: «отравление парацетамолом (в качестве антидота)».'},
+  {p:'Цианиды',d:'синильная кислота',a:[['Натрия тиосульфат','thiosulfate']],s:'РЛС, натрия тиосульфат: «интоксикация… синильной кислотой и цианидами».'},
+  {p:'Мышьяк, ртуть, свинец',d:'а также соли брома и йода — тиосульфат',a:[['Унитиол','unithiol'],['Натрия тиосульфат','thiosulfate']],s:'РЛС: унитиол — «отравления… соединениями мышьяка, ртути…»; натрия тиосульфат — «интоксикация мышьяком, свинцом, ртутью, солями брома, йода».'},
+  {p:'Другие тяжёлые металлы',d:'золото, хром, кадмий, кобальт, медь, цинк, никель, висмут, сурьма',a:[['Унитиол','unithiol']],s:'РЛС, унитиол: «острые и хронические отравления… соединениями мышьяка, ртути, золота, хрома, кадмия, кобальта, меди, цинка, никеля, висмута, сурьмы».'},
+  {p:'Сердечные гликозиды',d:'',a:[['Унитиол','unithiol']],s:'РЛС, унитиол: «интоксикация сердечными гликозидами».'},
+  {p:'Соли магния, щавелевая и фтористая кислоты',d:'',a:[['Кальция глюконат','cagluconate']],s:'РЛС, кальция глюконат: «отравление солями магния, щавелевой и фтористой кислотами».'},
+  {p:'Гипогликемия',d:'',a:[['Глюкоза','glucose']],s:'РЛС, декстроза: «гипогликемия, гипогликемическая кома».'},
+  {p:'Отравления через рот',d:'алкалоиды, гликозиды, соли тяжёлых металлов',a:[['Активированный уголь','charcoal']],s:'РЛС, активированный уголь: «острые отравления (в т.ч. алкалоидами, гликозидами, солями тяжелых металлов)».'}
+];
+function renderTox(p){
+  $('#toxResult').innerHTML=`<div class="res-head"><div><div class="eyebrow">Навигатор по показаниям РЛС</div><h2>Антидоты</h2>${p&&p.ok?`<div class="who">${esc($('#patSumTxt').textContent)}</div>`:''}</div></div>
+  <div class="res-body">
+    <p class="info-text">Выберите антидот — откроется карточка укладки с дозой по массе пациента${p&&p.ok?'':' (укажите пациента, чтобы получить расчёт)'}.</p>
+    <div class="tox-list">${TOX.map(t=>`<div class="tox"><div><b>${t.p}</b>${t.d?`<div class="src-t">${t.d}</div>`:''}</div><div class="ab">${t.a.map(([n,id,v])=>`<button type="button" data-tox="${id}" data-tox-v="${v||'gen'}">${n} →</button>`).join('')}</div><div class="src-t">${t.s}</div></div>`).join('')}</div>
+    <ul class="msgs">${msgHTML({lvl:'warn',t:'Навигатор не заменяет тактику при отравлении: деконтаминация, поддержка жизненных функций и выбор антидота — по клиническим рекомендациям и консультации токсиколога.'})}</ul>
+    <div class="src"><p class="rev rev-ok"><span class="rev-ic" aria-hidden="true">✓</span><span>Показания сверены с РЛС 29.11.2026; дозы — в карточках укладки.</span></p></div>
+  </div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-tox]');if(!b)return;
+  gGo({tab:'smp',id:b.dataset.tox,variant:b.dataset.toxV});
+});
+
+/* ================= Поделиться ботом ================= */
+const SHARE_TEXT='RX — калькулятор доз для медиков в Telegram: доза по массе сразу в мл, СМП, АиР, антибиотики, работает без интернета.';
+function shareBot(){
+  const url='https://t.me/share/url?url='+encodeURIComponent(BOT_APP)+'&text='+encodeURIComponent(SHARE_TEXT);
+  const tg=window.Telegram&&window.Telegram.WebApp;
+  try{
+    if(inTg()){tg.openTelegramLink(url);return;}
+    if(navigator.share){navigator.share({title:'RX — калькулятор доз',text:SHARE_TEXT,url:BOT_APP}).catch(()=>{});return;}
+    window.open(url,'_blank','noopener');
+  }catch(err){window.open(url,'_blank','noopener');}
+}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-share-bot]'))shareBot();});
+function shareHTML(){
+  return `<div class="donate share-card"><span class="d-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.5l6.5 2.5L12 20l3-6.5"/><path d="m9.5 13 5.5-4"/></svg></span><span class="d-t"><b>Отправить RX коллеге</b><span>Ссылка откроет калькулятор прямо в Telegram.</span></span><button type="button" class="donate-btn" data-share-bot>Поделиться</button></div>`;
+}
+
 /* ================= Поддержать проект ================= */
 // Ссылка на страницу сбора CloudTips. Пусто — кнопка неактивна.
 // Опубликовано 28.11.2026 по решению основателя до ответа медицинского юриста (docs/LEGAL_CHECKLIST, Г2).
@@ -4410,13 +4539,14 @@ document.addEventListener('click',e=>{
   if(!(e.target.closest&&e.target.closest('.gsearch')))closeGSearch();
 });
 
-const TABS=['home','main','smp','anest','abx','card','scales','ceap','sclero'];
+const TABS=['home','main','smp','anest','abx','card','scales','ceap','sclero','peds','tox'];
 let lastSec='main';
 function setTab(t){
   curTab=TABS.includes(t)?t:'home';
   if(curTab!=='home')lastSec=curTab;
   document.body.classList.toggle('on-home',curTab==='home');
   $('#paneHome').hidden=curTab!=='home';
+  $('#panePeds').hidden=curTab!=='peds';$('#paneTox').hidden=curTab!=='tox';
   $('#secBar').hidden=curTab==='home';
   $('#secTitle').textContent=SEC_NAME[curTab]||'';
   document.querySelectorAll('.bnav [data-bn="home"]').forEach(b=>{if(curTab==='home')b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});

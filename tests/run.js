@@ -30,7 +30,7 @@ function load() {
     location: { hash: '', search: '', pathname: '/' }, history: { replaceState() {} }, matchMedia: () => ({ matches: false }), navigator: {}
   };
   g.window = g;
-  const fn = new Function(...Object.keys(g), code + ';return {DRUGS,convert,amt,burnMap,b64e,b64d,APP_VER,smpCalc,SMP,REANIM,ANEST,ABX,REVIEW,revHTML};');
+  const fn = new Function(...Object.keys(g), code + ';return {DRUGS,convert,amt,burnMap,b64e,b64d,APP_VER,smpCalc,SMP,REANIM,ANEST,ABX,REVIEW,revHTML,pedsNorms,TOX};');
   return fn(...Object.values(g));
 }
 const C = load();
@@ -150,6 +150,21 @@ check('ссылка: только безопасные символы', { ok: /^
   check('сверка: не сверенные с РЛС', no, ['amoxiclav', 'at_dalteparin', 'at_edoxaban', 'ceftriaxone', 'dimetindene', 'loratadine', 'sterofundin', 'sugammadex']);
   check('сверка: строка у сверенного препарата', /rev-ok.*Сверено с инструкцией в РЛС 28\.11\.2026\./.test(C.revHTML('ibuprofen')), true);
   check('сверка: строка у несверенного препарата', /rev-no.*Проверьте по инструкции в упаковке/.test(C.revHTML('at_edoxaban')), true);
+}
+
+// ---- 1в. детские нормы (ERC 2025, Table 2) и антидоты ----
+{
+  const pick = o => [o.rrLo, o.rrHi, o.hrLo, o.hrHi, o.sbp50, o.sbp10, o.sbp5, o.map50, o.map10, o.map5];
+  check('нормы ERC: 1 месяц', pick(C.pedsNorms(1)), [25, 60, 110, 180, 75, 55, 50, 55, 45, 40]);
+  check('нормы ERC: 1 год', pick(C.pedsNorms(12)), [20, 50, 100, 170, 95, 75, 70, 70, 55, 50]);
+  check('нормы ERC: 5 лет', pick(C.pedsNorms(60)), [17, 30, 70, 140, 100, 80, 75, 75, 60, 55]);
+  check('нормы ERC: 18 лет', pick(C.pedsNorms(216)), [12, 20, 60, 100, 120, 105, 90, 75, 65, 60]);
+  check('нормы ERC: 3 года — промежуточные', [C.pedsNorms(36).hrHi, C.pedsNorms(36).rrHi], [153, 37]);
+  check('нормы ERC: новорождённый — значения 1 месяца с пометкой', [C.pedsNorms(0).hrHi, C.pedsNorms(0).under], [180, true]);
+  const ids = new Set([...C.SMP, ...C.REANIM].map(d => d.id));
+  const miss = C.TOX.flatMap(t => t.a.map(a => a[1])).filter(id => !ids.has(id));
+  check('антидоты: каждая кнопка ведёт на карточку укладки', miss, []);
+  check('антидоты: у каждого отравления есть источник РЛС', C.TOX.filter(t => !/РЛС/.test(t.s)).map(t => t.p), []);
 }
 
 // ---- 2. снимок всех расчётов ----
