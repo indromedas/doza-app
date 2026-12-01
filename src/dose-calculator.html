@@ -298,6 +298,9 @@ footer p{margin:0}
 .tile .tg{display:flex;gap:5px;flex-wrap:wrap}
 .tile .tg span{font:700 10.5px var(--font-ui);letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:6px;background:color-mix(in srgb,var(--tc) 16%,transparent);color:color-mix(in srgb,var(--tc) 75%,var(--ink))}
 @media (max-width:880px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{min-height:0;padding:12px;gap:6px;border-radius:16px}.tile.big{min-height:0;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}.tile.big .ic{grid-row:span 3}.tile .nm{margin-top:2px}.tile.big .nm{font-size:19px;margin:0}.tile .ic{width:40px;height:40px;border-radius:12px}.tile .ic svg{width:23px;height:23px}}
+@media (min-width:881px){.tile.wide{grid-column:span 2}}
+.pump-row{display:flex;gap:8px;align-items:center}.pump-row .inbox{flex:1;min-width:0}
+.pump-tbl td:first-child{font-family:var(--font-num);color:var(--ink);font-size:13.5px}
 .peds-tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
 .peds-tbl th,.peds-tbl td{padding:7px 6px;text-align:center;border-bottom:1px solid var(--line)}
 .peds-tbl th:first-child,.peds-tbl td:first-child{text-align:left;color:var(--muted);font-weight:600;font-family:var(--font-ui);font-size:12.5px}
@@ -547,6 +550,10 @@ footer b{color:var(--ink);font-weight:600}
      </div>
      <div class="work-pane" id="panePeds" hidden><div class="panel result" id="pedsResult" aria-live="polite"></div></div>
      <div class="work-pane" id="paneTox" hidden><div class="panel result" id="toxResult"></div></div>
+     <div class="work-pane" id="panePump" hidden>
+      <div class="panel" id="pumpForm"></div>
+      <div class="panel result" id="pumpResult" aria-live="polite"></div>
+     </div>
      <div class="work-pane" id="paneCard" hidden>
       <div class="panel result" id="cardResult" aria-live="polite"></div>
      </div>
@@ -595,7 +602,7 @@ footer b{color:var(--ink);font-weight:600}
         <p><b>Рассказать коллегам.</b> Если RX пригодился — отправьте его тем, кому он тоже поможет. <button type="button" class="copy" data-share-bot>Поделиться ботом</button></p>
         <p><b>Поддержать проект.</b> RX бесплатный. Если он помогает в работе, можно поблагодарить разработчика добровольным переводом — за это не открываются никакие функции. <button type="button" class="copy" data-donate>Поддержать</button></p>
         <p><b>Права.</b> © 2026 indromedas. Использование для личной профессиональной работы — свободно. Копирование, изменение и распространение, в том числе коммерческое, — только с разрешения автора.</p>
-        <p class="ver">Версия <span id="verNum">31</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
+        <p class="ver">Версия <span id="verNum">32</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
       </div>
     </details>
   </footer>
@@ -2433,7 +2440,7 @@ let curTab='main';
 function render(){
   const p=readPatient();
   renderMetrics(p);
-  if(KITS[curTab]){renderKit(KITS[curTab],p);if(curTab==='anest')renderAir(p);}else if(curTab==='card')renderCard(p);else if(curTab==='peds')renderPeds(p);else if(curTab==='tox')renderTox(p);else if(curTab==='scales')renderScales(p);else if(curTab==='ceap')renderCeap();else if(curTab==='sclero')renderSclero(p);else if(curTab!=='home')renderMain(p);
+  if(KITS[curTab]){renderKit(KITS[curTab],p);if(curTab==='anest')renderAir(p);}else if(curTab==='card')renderCard(p);else if(curTab==='peds')renderPeds(p);else if(curTab==='tox')renderTox(p);else if(curTab==='pump')renderPump();else if(curTab==='scales')renderScales(p);else if(curTab==='ceap')renderCeap();else if(curTab==='sclero')renderSclero(p);else if(curTab!=='home')renderMain(p);
   lastP=p;scheduleHist();
   syncTabHint();syncPicked(p);
   if(curTab==='home')renderHome(p);
@@ -4067,8 +4074,9 @@ function startCode(){
 
 /* ================= Что нового ================= */
 // APP_VER должен совпадать с номером в sw.js (doza-vN) — build.py проверяет
-const APP_VER=31;
+const APP_VER=32;
 const CHANGES=[
+  {v:32,items:['Новый раздел «Перфузор»: доза ↔ мл/ч для шприцевого насоса. Вводите своё разведение — RX считает скорость, на сколько хватит шприца и таблицу для титрования.','Поиск теперь находит «Детские нормы», «Антидоты» и отравления.']},
   {v:31,items:['Новый раздел «Детские нормы»: ЧДД, ЧСС и АД по возрасту — таблица ERC 2025.','Новый раздел «Антидоты»: отравление → антидот → карточка с дозой по массе, показания из РЛС.','Кнопка «Поделиться» — отправить RX коллеге в один тап.']},
   {v:30,items:['Экстренная карточка и таблицы на узком экране: подпись и значение больше не наезжают друг на друга.']},
   {v:29,items:['Кнопка «Поддержать проект» на главном экране и в разделе «О проекте». RX остаётся бесплатным, донат — только благодарность и ничего не открывает.']},
@@ -4136,7 +4144,8 @@ const TAB_DESC={
   card:'Экстренная карточка: всё для реанимации по массе — интубационная трубка, разряд, дозы.',
   scales:'Шкалы: Глазго, qSOFA и NEWS2.',
   peds:'Детские нормы: ЧДД, ЧСС и АД по возрасту — таблица ERC 2025.',
-  tox:'Антидоты: отравление → антидот → расчёт дозы по массе пациента.'
+  tox:'Антидоты: отравление → антидот → расчёт дозы по массе пациента.',
+  pump:'Перфузор: мкг/кг/мин, мг/ч, ЕД/ч ↔ мл/ч — по вашему разведению.'
 };
 function syncTabHint(){const h=$('#tabHint');if(h)h.textContent=TAB_DESC[curTab]||'';}
 const noMotion=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -4212,7 +4221,7 @@ document.addEventListener('click',e=>{
   }
 });
 /* ================= Главный экран ================= */
-const SEC_NAME={peds:'Детские нормы',tox:'Антидоты',main:'Амбулаторные формы',smp:'СМП · укладка 1165н',anest:'АиР',abx:'Антибиотики в/в',card:'Экстренная карточка',scales:'Шкалы',ceap:'CEAP',sclero:'Склеротерапия'};
+const SEC_NAME={pump:'Перфузор',peds:'Детские нормы',tox:'Антидоты',main:'Амбулаторные формы',smp:'СМП · укладка 1165н',anest:'АиР',abx:'Антибиотики в/в',card:'Экстренная карточка',scales:'Шкалы',ceap:'CEAP',sclero:'Склеротерапия'};
 const HI={
   smp:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7.5v9M7.5 12h9"/>',
   card:'<path d="M12 20s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 5.8-8 11-8 11z"/><path d="M5 12h3.5l1.5-2.5 2.5 5 1.5-2.5H19"/>',
@@ -4223,6 +4232,7 @@ const HI={
   sclero:'<path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/>',
   peds:'<circle cx="12" cy="7" r="3.2"/><path d="M6.5 21v-3.5a5.5 5.5 0 0 1 11 0V21"/><path d="M9.5 14.5h5"/>',
   tox:'<path d="M9 3h6M10 3v4.5l-4 7.5a3 3 0 0 0 2.6 4.5h6.8a3 3 0 0 0 2.6-4.5l-4-7.5V3"/><path d="M9.5 13.5l5 3M14.5 13.5l-5 3"/>',
+  pump:'<rect x="7" y="7.5" width="10" height="7" rx="1.5"/><path d="M3 11h4M3 8v6M17 11h4M10 7.5v3M13 7.5v3M5 19h14"/>',
   ceap:'<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1"/><circle cx="4.8" cy="12" r="1"/><circle cx="4.8" cy="17.5" r="1"/>'
 };
 const HOME_TILES=[
@@ -4230,18 +4240,19 @@ const HOME_TILES=[
   {t:'card',c:'#E5484D',big:1,nm:'Экстренная карточка',sub:'Реанимация по массе: трубка, разряд, дозы',tags:['ERC 2021']},
   {t:'main',c:'#2E9E6A',nm:'Амбулаторные',sub:'Таблетки, суспензии, капли',cnt:'mainCnt'},
   {t:'anest',c:'#8B5CF6',nm:'АиР',sub:'Перфузоры, капли, ожоги, Апгар',cnt:'anestCnt'},
+  {t:'pump',c:'#0891B2',big:1,nm:'Перфузор',sub:'Доза ↔ мл/ч: мкг/кг/мин, мг/ч, ЕД/ч по вашему разведению',tags:['Титрование']},
   {t:'abx',c:'#0EA5A4',nm:'Антибиотики',sub:'В/в, с поправкой на почки',cnt:'abxCnt'},
   {t:'scales',c:'#D97706',nm:'Шкалы',sub:'Глазго, qSOFA, NEWS2'},
   {t:'peds',c:'#EC4899',nm:'Детские нормы',sub:'ЧДД, ЧСС, АД по возрасту',tags:['ERC 2025']},
   {t:'tox',c:'#65A30D',nm:'Антидоты',sub:'Отравление → антидот → доза',tags:['Показания РЛС']},
-  {t:'sclero',c:'#2B8FD6',nm:'Склеротерапия',sub:'Объём и пределы, пена'},
-  {t:'ceap',c:'#7C8AA5',nm:'CEAP',sub:'Классификация ХЗВ, 2020'}
+  {t:'sclero',wide:1,c:'#2B8FD6',nm:'Склеротерапия',sub:'Объём и пределы, пена'},
+  {t:'ceap',wide:1,c:'#7C8AA5',nm:'CEAP',sub:'Классификация ХЗВ, 2020'}
 ];
 function homeTilesHTML(){
   return HOME_TILES.map(x=>{
     const n=x.cnt?parseInt(($('#'+x.cnt)||{}).textContent,10):0;
     const tags=(n?[`${n} ${plural(n,['препарат','препарата','препаратов'])}`]:[]).concat(x.tags||[]);
-    return `<button type="button" class="tile${x.big?' big':''}" style="--tc:${x.c}" data-go-tab="${x.t}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${HI[x.t]}</svg></span><span class="nm">${x.nm||SEC_NAME[x.t]}</span><span class="sub">${x.sub}</span>${tags.length?`<span class="tg">${tags.map(g=>`<span>${g}</span>`).join('')}</span>`:''}</button>`;
+    return `<button type="button" class="tile${x.big?' big':''}${x.wide?' wide':''}" style="--tc:${x.c}" data-go-tab="${x.t}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${HI[x.t]}</svg></span><span class="nm">${x.nm||SEC_NAME[x.t]}</span><span class="sub">${x.sub}</span>${tags.length?`<span class="tg">${tags.map(g=>`<span>${g}</span>`).join('')}</span>`:''}</button>`;
   }).join('');
 }
 function favItems(){
@@ -4347,6 +4358,103 @@ document.addEventListener('click',e=>{
   gGo({tab:'smp',id:b.dataset.tox,variant:b.dataset.toxV});
 });
 
+/* ================= Перфузор: доза ↔ скорость =================
+   Чистая арифметика по цифрам врача: ни доз, ни концентраций по умолчанию нет.
+   k — сколько базовых единиц (мкг или ЕД) в единице; kg — на кг массы; perMin — за минуту. */
+const PUMP_AMT={mg:{n:'мг',t:'m',k:1000},mcg:{n:'мкг',t:'m',k:1},g:{n:'г',t:'m',k:1e6},u:{n:'ЕД (МЕ)',t:'u',k:1}};
+const PUMP_DOSE={
+  mcgkgmin:{n:'мкг/кг/мин',t:'m',k:1,kg:1,perMin:1},
+  ngkgmin:{n:'нг/кг/мин',t:'m',k:0.001,kg:1,perMin:1},
+  mcgkgh:{n:'мкг/кг/ч',t:'m',k:1,kg:1},
+  mgkgh:{n:'мг/кг/ч',t:'m',k:1000,kg:1},
+  mcgmin:{n:'мкг/мин',t:'m',k:1,perMin:1},
+  mgmin:{n:'мг/мин',t:'m',k:1000,perMin:1},
+  mcgh:{n:'мкг/ч',t:'m',k:1},
+  mgh:{n:'мг/ч',t:'m',k:1000},
+  ukgh:{n:'ЕД/кг/ч',t:'u',k:1,kg:1},
+  uh:{n:'ЕД/ч',t:'u',k:1},
+  ukgmin:{n:'ЕД/кг/мин',t:'u',k:1,kg:1,perMin:1}
+};
+// Шаг насоса: 0,1 мл/ч, для очень малых скоростей — 0,01
+function pumpStep(x){return x<1?Math.round(x*100)/100:Math.round(x*10)/10;}
+function pumpCalc(o){
+  const a=PUMP_AMT[o.amtU],d=PUMP_DOSE[o.doseU],pos=v=>typeof v==='number'&&isFinite(v)&&v>0;
+  if(!a||!d)return{err:'Выберите единицы'};
+  if(a.t!==d.t)return{err:a.t==='m'?'Количество в единицах массы, а доза — в ЕД. Выберите одинаковые единицы: RX не переводит мг в ЕД.':'Количество в ЕД, а доза — в единицах массы. Выберите одинаковые единицы: RX не переводит ЕД в мг.'};
+  if(!pos(o.amt)||!pos(o.vol))return{need:'Укажите, сколько препарата в шприце и общий объём'};
+  if(d.kg&&!pos(o.w))return{need:'Доза рассчитывается на кг — укажите вес пациента'};
+  const conc=o.amt*a.k/o.vol,mult=d.k*(d.kg?o.w:1)*(d.perMin?60:1); // мкг (ЕД)/мл; базовых единиц в час на единицу дозы
+  const r={conc,mult,unit:a.t==='m'?'мкг':'ЕД',toDose:x=>x*conc/mult};
+  if(o.mode==='dose'){
+    if(!pos(o.rate))return Object.assign(r,{need:'Укажите скорость насоса'});
+    r.mlh=o.rate;r.set=o.rate;r.dose=r.toDose(o.rate);
+  }else{
+    if(!pos(o.dose))return Object.assign(r,{need:'Укажите дозу'});
+    r.dose=o.dose;r.mlh=o.dose*mult/conc;r.set=pumpStep(r.mlh);r.setDose=r.toDose(r.set);
+  }
+  r.perH=r.mlh*conc;r.hours=o.vol/r.mlh;
+  return r;
+}
+// Число без потери значащих цифр: не меньше трёх
+function sig3(v){if(!isFinite(v)||v===0)return'0';const d=Math.max(0,2-Math.floor(Math.log10(Math.abs(v))));return nf(v,Math.min(d,8));}
+function pumpConc(c,u){return u==='мкг'&&c>=1000?sig3(c/1000)+' мг/мл':sig3(c)+' '+u+'/мл';}
+function pumpTime(h){const m=Math.round(h*60);if(m<1)return'меньше минуты';const H=Math.floor(m/60),M=m%60;return (H?nf(H,0)+' ч ':'')+(M||!H?M+' мин':'').trim();}
+let pumpBuilt=false,pumpCopy='';
+function buildPump(){
+  const opt=(o,def)=>Object.entries(o).map(([k,v])=>`<option value="${k}"${k===def?' selected':''}>${v.n}</option>`).join('');
+  $('#pumpForm').innerHTML=`<div class="ph"><h2>Перфузор</h2><span>доза ↔ скорость шприцевого насоса</span></div>
+    <div class="seg" role="radiogroup" aria-label="Что рассчитать" style="margin-bottom:14px"><input type="radio" name="pumpMode" id="pumpModeRate" value="rate" checked><label for="pumpModeRate">Доза → мл/ч</label><input type="radio" name="pumpMode" id="pumpModeDose" value="dose"><label for="pumpModeDose">мл/ч → доза</label></div>
+    <div class="fields">
+      <div class="field"><label class="lbl" for="pumpAmt">Препарата в шприце, всего</label><div class="inbox"><input id="pumpAmt" inputmode="decimal" autocomplete="off"><span class="u"><select id="pumpAmtU" aria-label="Единица количества">${opt(PUMP_AMT,'mg')}</select></span></div></div>
+      <div class="field"><label class="lbl" for="pumpVol">Общий объём вместе с препаратом</label><div class="pump-row"><div class="inbox"><input id="pumpVol" inputmode="decimal" autocomplete="off"><span class="u">мл</span></div><button type="button" class="preset" data-pump-vol="20">20 мл</button><button type="button" class="preset" data-pump-vol="50">50 мл</button></div></div>
+      <div class="two"><div class="field" id="pumpDoseF"><label class="lbl" for="pumpDose">Доза</label><div class="inbox"><input id="pumpDose" inputmode="decimal" autocomplete="off"></div></div>
+      <div class="field" id="pumpRateF" hidden><label class="lbl" for="pumpRate">Скорость насоса</label><div class="inbox"><input id="pumpRate" inputmode="decimal" autocomplete="off"><span class="u">мл/ч</span></div></div>
+      <div class="field"><label class="lbl" for="pumpDoseU">Единица дозы</label><div class="inbox"><select id="pumpDoseU">${opt(PUMP_DOSE,'mcgkgmin')}</select></div></div></div>
+    </div>`;
+  pumpBuilt=true;
+}
+function computePump(){
+  if(!pumpBuilt)return;
+  const mode=$('#pumpModeDose').checked?'dose':'rate',doseU=$('#pumpDoseU').value,amtU=$('#pumpAmtU').value,d=PUMP_DOSE[doseU];
+  $('#pumpDoseF').hidden=mode==='dose';$('#pumpRateF').hidden=mode!=='dose';
+  const W=val('weight'),w=typeof W==='number'&&W>=0.5&&W<=350?W:null;
+  const o={mode,amt:val('pumpAmt'),amtU,vol:val('pumpVol'),dose:val('pumpDose'),doseU,rate:val('pumpRate'),w};
+  const r=pumpCalc(o),el=$('#pumpResult');pumpCopy='';
+  const head=`<div class="res-head"><div><div class="eyebrow">Расчёт по вашим цифрам</div><h2>${mode==='dose'?'Доза при скорости насоса':'Скорость насоса'}</h2>${d.kg&&w?`<div class="who">Вес ${nf(w,1)} кг</div>`:''}</div></div>`;
+  const src=`<div class="src"><div><span class="lbl">Как считает</span>мл/ч = доза${d.kg?' × вес':''}${d.perMin?' × 60':''} ÷ концентрация. Концентрация = количество препарата ÷ общий объём.</div><p>RX не подставляет дозу и разведение — их выбираете вы по инструкции к препарату. Сверьте результат с напарником перед запуском.</p></div>`;
+  if(r.err||r.need){
+    el.innerHTML=head+`<div class="res-body">${r.conc?`<div class="figs" style="grid-template-columns:1fr"><div class="fig"><span class="lab">Концентрация</span><span class="val">${pumpConc(r.conc,r.unit)}</span></div></div>`:''}<ul class="msgs">${msgHTML({lvl:r.err?'stop':'info',t:r.err||r.need+'.'})}</ul>${d.kg&&!w&&!r.err?'<p><button type="button" class="copy" data-bn="pat">Указать вес</button></p>':''}${src}</div>`;
+    return;
+  }
+  const msgs=[],fig=(lab,v,sub,main)=>`<div class="fig${main?' main':''}"><span class="lab">${lab}</span><span class="val">${v}</span><span class="sub ui">${sub}</span></div>`;
+  let figs;
+  if(mode==='rate'){
+    figs=fig('Скорость',`${nf(r.set,2)} <small>мл/ч</small>`,Math.abs(r.set-r.mlh)<1e-9?'точно, без округления':`точно ${sig3(r.mlh)} мл/ч; на ${nf(r.set,2)} мл/ч доза ${sig3(r.setDose)} ${d.n}`,1)+fig('Концентрация',pumpConc(r.conc,r.unit),`${nf(o.amt,3)} ${PUMP_AMT[amtU].n} в ${nf(o.vol,2)} мл`)+fig('Шприца хватит',r.hours>=48?'больше 2 суток':pumpTime(r.hours),'при этой скорости');
+    if(r.set>0&&Math.abs(r.setDose/r.dose-1)>0.02)msgs.push({lvl:'warn',t:`Из-за округления до шага насоса фактическая доза — ${sig3(r.setDose)} ${d.n} вместо ${sig3(r.dose)}. Разведите слабее, чтобы скорость была больше.`});
+    if(r.set===0)msgs.push({lvl:'stop',t:'Скорость меньше 0,01 мл/ч — такой раствор насосом не дозировать. Разведите слабее.'});
+  }else figs=fig('Доза',`${sig3(r.dose)} <small>${d.n}</small>`,`при ${nf(r.mlh,2)} мл/ч`,1)+fig('Концентрация',pumpConc(r.conc,r.unit),`${nf(o.amt,3)} ${PUMP_AMT[amtU].n} в ${nf(o.vol,2)} мл`)+fig('Шприца хватит',r.hours>=48?'больше 2 суток':pumpTime(r.hours),'при этой скорости');
+  if(r.set>0&&r.mlh<0.5)msgs.push({lvl:'info',t:'Скорость меньше 0,5 мл/ч — проверьте минимальную скорость вашего насоса.'});
+  if(r.mlh>100)msgs.push({lvl:'warn',t:'Скорость больше 100 мл/ч — перепроверьте единицы, количество препарата и объём.'});
+  if(r.hours<0.5)msgs.push({lvl:'warn',t:`Шприц закончится через ${pumpTime(r.hours)} — подготовьте следующий заранее.`});
+  const cells=[...new Set([0.5,1,2,3,4,5,6,8,10,15,20].concat(r.set>0&&r.set<=100?[r.set]:[]))].sort((a,b)=>a-b);
+  const tbl=`<h3 class="card-h">Титрование: мл/ч → доза</h3><div class="tbl-wrap"><table class="peds-tbl pump-tbl"><thead><tr><th>мл/ч</th><th>${d.n}</th></tr></thead><tbody>${cells.map(x=>`<tr><td${x===r.set?' class="cur"':''}>${nf(x,2)}</td><td${x===r.set?' class="cur"':''}>${sig3(r.toDose(x))}</td></tr>`).join('')}</tbody></table></div>`;
+  if(r.set>0){
+    pumpCopy=`${nf(o.amt,3)} ${PUMP_AMT[amtU].n} в ${nf(o.vol,2)} мл (${pumpConc(r.conc,r.unit)})${d.kg?', вес '+nf(w,1)+' кг':''}: ${sig3(r.dose)} ${d.n} = ${nf(r.set,2)} мл/ч${Math.abs(r.set-r.mlh)<1e-9?'':` (точно ${sig3(r.mlh)})`}`;
+  }
+  const card=pumpCopy?`<div class="label-card"><div class="ln"><span class="k">Насос:</span><span style="padding-left:8px">${pumpCopy}</span></div><div class="foot"><span class="copied" id="pumpCopied" aria-live="polite"></span>${tgShare('Перфузор: '+pumpCopy)}<button type="button" class="copy" id="pumpCopyBtn">Скопировать</button></div></div>`:'';
+  el.innerHTML=head+`<div class="res-body"><div class="figs">${figs}</div>${msgs.length?`<ul class="msgs">${msgs.map(msgHTML).join('')}</ul>`:''}${card}${tbl}${src}</div>`;
+}
+function renderPump(){if(!pumpBuilt)buildPump();computePump();}
+['input','change'].forEach(t=>document.addEventListener(t,e=>{if(e.target.closest&&e.target.closest('#pumpForm'))computePump();}));
+document.addEventListener('click',e=>{
+  const v=e.target.closest&&e.target.closest('[data-pump-vol]');
+  if(v){$('#pumpVol').value=v.dataset.pumpVol;computePump();return;}
+  if(e.target.id!=='pumpCopyBtn')return;
+  const note=$('#pumpCopied');
+  const fallback=()=>{const ln=$('#pumpResult .label-card');if(!ln)return;const sel=window.getSelection(),rg=document.createRange();rg.selectNodeContents(ln);sel.removeAllRanges();sel.addRange(rg);note.textContent='Выделено — нажмите Ctrl+C';};
+  try{navigator.clipboard.writeText(pumpCopy).then(()=>{note.textContent='Скопировано';},fallback);}catch(err){fallback();}
+});
+
 /* ================= Поделиться ботом ================= */
 const SHARE_TEXT='RX — калькулятор доз для медиков в Telegram: доза по массе сразу в мл, СМП, АиР, антибиотики, работает без интернета.';
 function shareBot(){
@@ -4443,7 +4551,7 @@ document.addEventListener('click',e=>{
 function syncMine(){document.querySelectorAll('[data-mine]').forEach(c=>{c.checked=!!MINE[c.dataset.mine];});}
 
 /* ================= Поиск по всему калькулятору ================= */
-const TAB_LABEL={main:'Амбулаторные',ceap:'CEAP',sclero:'Склеротерапия',smp:'СМП',anest:'АиР',abx:'Антибиотики в/в',card:'Экстренная карточка',scales:'Шкалы'};
+const TAB_LABEL={main:'Амбулаторные',ceap:'CEAP',sclero:'Склеротерапия',smp:'СМП',anest:'АиР',abx:'Антибиотики в/в',card:'Экстренная карточка',scales:'Шкалы',pump:'Перфузор',peds:'Детские нормы',tox:'Антидоты'};
 let GIDX=null,gActive=0,gHits=[];
 const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е');
 function buildGIndex(){
@@ -4462,6 +4570,9 @@ function buildGIndex(){
   add({tab:'anest',anchor:'airBurn',name:'Ожоги',sub:'площадь ожога и инфузия по Паркленду',kw:'ожог паркленд девяток лунд браудер площадь аир'});
   add({tab:'anest',anchor:'airApgar',name:'Шкала Апгар',sub:'оценка новорождённого',kw:'апгар apgar новорождённый роды аир'});
   add({tab:'anest',anchor:'airSilv',name:'Шкала Сильвермана',sub:'дыхательные расстройства новорождённых',kw:'сильверман silverman рдс новорождённый аир'});
+  add({tab:'pump',name:'Перфузор',sub:'доза ↔ мл/ч, титрование',kw:'перфузор шприцевой насос инфузомат линеомат мкг/кг/мин мг/ч ед/ч мл/ч титрование скорость инфузии дозатор'});
+  add({tab:'peds',name:'Детские нормы',sub:'ЧДД, ЧСС, АД по возрасту',kw:'норма дети ребенок чдд чсс ад пульс давление дыхание возраст erc'});
+  TOX.forEach(t=>add({tab:'tox',name:t.p,sub:'антидот: '+t.a.map(a=>a[0]).join(', '),kw:'антидот отравление интоксикация '+t.d}));
   add({tab:'scales',name:'NEWS2',sub:'раннее выявление ухудшения состояния',kw:'news ухудшение шкала'});
   return idx;
 }
@@ -4494,7 +4605,7 @@ function gGo(o){
   $('#gq').value='';closeGSearch();$('#gq').blur();
   if(o.id)collapseAfterPick(o.tab);
   setTab(o.tab);
-  const t=o.anchor?document.getElementById(o.anchor):document.getElementById({main:'result',smp:'smpResult',anest:'anestResult',abx:'abxResult',sclero:'scResult',ceap:'ceapForm',card:'cardResult',scales:'scalesForm'}[o.tab]);
+  const t=o.anchor?document.getElementById(o.anchor):document.getElementById({main:'result',smp:'smpResult',anest:'anestResult',abx:'abxResult',sclero:'scResult',ceap:'ceapForm',card:'cardResult',scales:'scalesForm',pump:'pumpForm',peds:'pedsResult',tox:'toxResult'}[o.tab]);
   if(t&&t.scrollIntoView){try{t.scrollIntoView({block:'start',behavior:window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}catch(e){}}
 }
 document.addEventListener('input',e=>{if(e.target.id==='gq')renderGSearch();});
@@ -4515,14 +4626,14 @@ document.addEventListener('click',e=>{
   if(!(e.target.closest&&e.target.closest('.gsearch')))closeGSearch();
 });
 
-const TABS=['home','main','smp','anest','abx','card','scales','ceap','sclero','peds','tox'];
+const TABS=['home','main','smp','anest','abx','card','scales','ceap','sclero','peds','tox','pump'];
 let lastSec='main';
 function setTab(t){
   curTab=TABS.includes(t)?t:'home';
   if(curTab!=='home')lastSec=curTab;
   document.body.classList.toggle('on-home',curTab==='home');
   $('#paneHome').hidden=curTab!=='home';
-  $('#panePeds').hidden=curTab!=='peds';$('#paneTox').hidden=curTab!=='tox';
+  $('#panePeds').hidden=curTab!=='peds';$('#paneTox').hidden=curTab!=='tox';$('#panePump').hidden=curTab!=='pump';
   $('#secBar').hidden=curTab==='home';
   $('#secTitle').textContent=SEC_NAME[curTab]||'';
   document.querySelectorAll('.bnav [data-bn="home"]').forEach(b=>{if(curTab==='home')b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
@@ -4551,10 +4662,11 @@ function clearPatient(){
     Object.assign(kit.st,{form:{},reg:{},built:null,builtReg:null});
     kit.copy='';
   }
-  lastCopy=scCopy=ceapCopy='';
+  lastCopy=scCopy=ceapCopy=pumpCopy='';
   Object.assign(sc,initialSclero);
   $('#scalesForm').replaceChildren();
-  scalesBuilt=ceapBuilt=airBuilt=false;
+  scalesBuilt=ceapBuilt=airBuilt=pumpBuilt=false;
+  $('#pumpForm').replaceChildren();$('#pumpResult').replaceChildren();
   $('#airCalc').replaceChildren();
   for(const selector of ['#result','#smpResult','#abxResult','#anestResult','#scResult','#ceapResult','#ceapForm','#cardResult']){
     document.querySelector(selector)?.replaceChildren();

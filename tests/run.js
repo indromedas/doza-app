@@ -30,7 +30,7 @@ function load() {
     location: { hash: '', search: '', pathname: '/' }, history: { replaceState() {} }, matchMedia: () => ({ matches: false }), navigator: {}
   };
   g.window = g;
-  const fn = new Function(...Object.keys(g), code + ';return {DRUGS,convert,amt,burnMap,b64e,b64d,APP_VER,smpCalc,SMP,REANIM,ANEST,ABX,REVIEW,revHTML,pedsNorms,TOX};');
+  const fn = new Function(...Object.keys(g), code + ';return {DRUGS,convert,amt,burnMap,b64e,b64d,APP_VER,smpCalc,SMP,REANIM,ANEST,ABX,REVIEW,revHTML,pedsNorms,TOX,pumpCalc,pumpStep,sig3,pumpTime,pumpConc,buildGIndex,PUMP_DOSE};');
   return fn(...Object.values(g));
 }
 const C = load();
@@ -165,6 +165,32 @@ check('ссылка: только безопасные символы', { ok: /^
   const miss = C.TOX.flatMap(t => t.a.map(a => a[1])).filter(id => !ids.has(id));
   check('антидоты: каждая кнопка ведёт на карточку укладки', miss, []);
   check('антидоты: у каждого отравления есть источник РЛС', C.TOX.filter(t => !/РЛС/.test(t.s)).map(t => t.p), []);
+}
+
+// ---- 1г. перфузор ----
+{
+  const R3 = v => v == null ? v : Math.round(v * 1e6) / 1e6;
+  const rate = (amt, amtU, vol, dose, doseU, w) => { const r = C.pumpCalc({ mode: 'rate', amt, amtU, vol, dose, doseU, w }); return r.err ? 'СТОП' : r.need ? 'НЕТ ДАННЫХ' : R3(r.mlh); };
+  const back = (amt, amtU, vol, mlh, doseU, w) => { const r = C.pumpCalc({ mode: 'dose', amt, amtU, vol, rate: mlh, doseU, w }); return r.err ? 'СТОП' : r.need ? 'НЕТ ДАННЫХ' : R3(r.dose); };
+  check('перфузор: 200 мг в 50 мл, 5 мкг/кг/мин, 70 кг', rate(200, 'mg', 50, 5, 'mcgkgmin', 70), 5.25);
+  check('перфузор: 4 мг в 50 мл, 0,1 мкг/кг/мин, 80 кг', rate(4, 'mg', 50, 0.1, 'mcgkgmin', 80), 6);
+  check('перфузор: 500 мкг в 50 мл, 50 нг/кг/мин, 60 кг', rate(500, 'mcg', 50, 50, 'ngkgmin', 60), 18);
+  check('перфузор: 50 ЕД в 50 мл, 0,1 ЕД/кг/ч, 70 кг', rate(50, 'u', 50, 0.1, 'ukgh', 70), 7);
+  check('перфузор: 20000 ЕД в 20 мл, 1000 ЕД/ч', rate(20000, 'u', 20, 1000, 'uh', null), 1);
+  check('перфузор: 1 г в 50 мл, 4 мг/кг/ч, 75 кг', rate(1, 'g', 50, 4, 'mgkgh', 75), 15);
+  check('перфузор: 100 мг в 50 мл, 2 мг/ч', rate(100, 'mg', 50, 2, 'mgh', null), 1);
+  check('перфузор: 50 мг в 50 мл, 10 мкг/мин', rate(50, 'mg', 50, 10, 'mcgmin', null), 0.6);
+  check('перфузор: 900 мг в 500 мл, 1 мг/мин', R3(rate(900, 'mg', 500, 1, 'mgmin', null)), 33.333333);
+  check('перфузор: обратно 5,25 мл/ч → 5 мкг/кг/мин', back(200, 'mg', 50, 5.25, 'mcgkgmin', 70), 5);
+  for (const u of Object.keys(C.PUMP_DOSE)) { const a = C.PUMP_DOSE[u].t === 'u' ? 'u' : 'mg'; check('перфузор: туда и обратно ' + u, back(40, a, 50, C.pumpCalc({ mode: 'rate', amt: 40, amtU: a, vol: 50, dose: 0.37, doseU: u, w: 63.5 }).mlh, u, 63.5), 0.37); }
+  check('перфузор: мг и ЕД не смешиваются', [rate(50, 'mg', 50, 1, 'uh', 70), rate(50, 'u', 50, 1, 'mgh', 70)], ['СТОП', 'СТОП']);
+  check('перфузор: без веса доза на кг не считается', [rate(200, 'mg', 50, 5, 'mcgkgmin', null), rate(200, 'mg', 50, 5, 'mcgkgmin', 0)], ['НЕТ ДАННЫХ', 'НЕТ ДАННЫХ']);
+  check('перфузор: ноль, минус, пусто и не число', [rate(0, 'mg', 50, 5, 'mgh'), rate(200, 'mg', -1, 5, 'mgh'), rate(200, 'mg', 50, null, 'mgh'), rate(NaN, 'mg', 50, 5, 'mgh')], ['НЕТ ДАННЫХ', 'НЕТ ДАННЫХ', 'НЕТ ДАННЫХ', 'НЕТ ДАННЫХ']);
+  check('перфузор: шаг насоса', [C.pumpStep(5.25), C.pumpStep(0.123), C.pumpStep(33.333)], [5.3, 0.12, 33.3]);
+  check('перфузор: малые дозы не теряются', [C.sig3(0.0125), C.sig3(0.000375), C.sig3(5), C.sig3(1234.5)].map(x => x.replace(/\s/g, '')), ['0,0125', '0,000375', '5', '1235']);
+  check('перфузор: время', [C.pumpTime(9.5238), C.pumpTime(0.25), C.pumpTime(2)].map(x => x.replace(/\s/g, ' ').trim()), ['9 ч 31 мин', '15 мин', '2 ч']);
+  const idx = C.buildGIndex(), has = q => idx.some(o => q.split(' ').every(x => o.kw.includes(x)));
+  check('поиск: перфузор, детские нормы, отравления', [has('перфузор'), has('титрование'), has('детские нормы'), has('отравление опиоиды')], [true, true, true, true]);
 }
 
 // ---- 2. снимок всех расчётов ----
