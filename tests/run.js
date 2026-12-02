@@ -30,7 +30,7 @@ function load() {
     location: { hash: '', search: '', pathname: '/' }, history: { replaceState() {} }, matchMedia: () => ({ matches: false }), navigator: {}
   };
   g.window = g;
-  const fn = new Function(...Object.keys(g), code + ';return {DRUGS,convert,amt,burnMap,b64e,b64d,APP_VER,smpCalc,SMP,REANIM,ANEST,ABX,REVIEW,revHTML,pedsNorms,TOX,pumpCalc,pumpStep,sig3,pumpTime,pumpConc,buildGIndex,PUMP_DOSE};');
+  const fn = new Function(...Object.keys(g), code + ';return {DRUGS,convert,amt,burnMap,b64e,b64d,APP_VER,smpCalc,SMP,REANIM,ANEST,ABX,REVIEW,revHTML,pedsNorms,TOX,pumpCalc,pumpStep,sig3,pumpTime,pumpConc,buildGIndex,PUMP_DOSE,CHK,chkEval};');
   return fn(...Object.values(g));
 }
 const C = load();
@@ -191,6 +191,30 @@ check('ссылка: только безопасные символы', { ok: /^
   check('перфузор: время', [C.pumpTime(9.5238), C.pumpTime(0.25), C.pumpTime(2)].map(x => x.replace(/\s/g, ' ').trim()), ['9 ч 31 мин', '15 мин', '2 ч']);
   const idx = C.buildGIndex(), has = q => idx.some(o => q.split(' ').every(x => o.kw.includes(x)));
   check('поиск: перфузор, детские нормы, отравления', [has('перфузор'), has('титрование'), has('детские нормы'), has('отравление опиоиды')], [true, true, true, true]);
+}
+
+// ---- 1е. чек-листы ----
+{
+  const L = id => C.CHK.find(c => c.id === id);
+  const cnt = (id, k) => L(id).groups.filter(g => g.k === k).reduce((a, g) => a + g.items.length, 0);
+  check('чек-листы: 5 листов', C.CHK.map(c => c.id).join(','), 'stemi,anaph,intub,fever,refuse');
+  check('интубация: прогноз — 26 признаков в 5 группах (ФАР, прил. 23)', cnt('intub', 'warn'), 26);
+  check('интубация: подготовка, оборудование, препараты, планы — 24 шага', cnt('intub', 'do'), 24);
+  check('ТЛТ: 4 условия', cnt('stemi', 'need'), 4);
+  check('ТЛТ: 7 абсолютных противопоказаний (КР 2024, с. 37)', cnt('stemi', 'stop'), 7);
+  check('ТЛТ: 8 относительных противопоказаний', cnt('stemi', 'warn'), 8);
+  check('у каждого пункта есть ссылка на место в источнике', C.CHK.every(c => c.groups.every(g => g.items.every(it => it.length === 2 && it[1].length > 2))), true);
+  check('у каждого листа есть источник', C.CHK.every(c => c.src && c.src.length > 30), true);
+  const ev = (id, on) => { const r = C.chkEval(L(id), on); return r.lvl + '|' + r.text; };
+  check('ТЛТ: ничего не отмечено', ev('stemi', {}), 'null|');
+  check('ТЛТ: все условия', ev('stemi', { '0:0': 1, '0:1': 1, '0:2': 1, '0:3': 1 }), 'ok|Условия для ТЛТ по КР отмечены');
+  check('ТЛТ: часть условий', ev('stemi', { '0:0': 1, '0:2': 1 }), 'warn|Отмечено условий: 2 из 4');
+  check('ТЛТ: абсолютное противопоказание сильнее условий', ev('stemi', { '0:0': 1, '0:1': 1, '0:2': 1, '0:3': 1, '1:5': 1 }), 'stop|Отмечено абсолютное противопоказание к ТЛТ');
+  check('ТЛТ: относительное противопоказание', ev('stemi', { '0:0': 1, '0:1': 1, '0:2': 1, '0:3': 1, '2:1': 1 }), 'warn|Есть относительное противопоказание — решение врача');
+  check('ТЛТ: только шаги — без оценки', ev('stemi', { '3:0': 1 }), 'null|');
+  check('лихорадка: высокий риск ТБИ', ev('fever', { '0:0': 1 }), 'stop|Критерий высокого риска ТБИ');
+  check('интубация: признак трудной ларингоскопии', ev('intub', { '2:0': 1 }), 'warn|Прогноз: трудная ларингоскопия');
+  check('лихорадка: средняя тяжесть', ev('fever', { '2:1': 1 }), 'warn|Признак состояния средней тяжести');
 }
 
 // ---- 2. снимок всех расчётов ----
