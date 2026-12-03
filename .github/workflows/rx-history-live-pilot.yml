@@ -1,0 +1,43 @@
+name: RX History Live Review Pilot
+on:
+  schedule:
+    - cron: '50 11 * * 0'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/rx-history-live-pilot.yml'
+      - '.github/rx-history-live/worker.cjs'
+permissions:
+  contents: read
+concurrency:
+  group: rx-history-live-pilot-single
+  cancel-in-progress: false
+jobs:
+  history-pilot:
+    if: github.repository == 'indromedas/doza-app' && github.ref_name == 'main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 206
+    env:
+      RX_DUTY_TOKEN: ${{ secrets.RX_TELEGRAM_BOT_TOKEN }}
+      RX_PUBLISHER_TOKEN: ${{ secrets.RX_PUBLISHER_BOT_TOKEN }}
+      RX_PRIVATE_CHAT: ${{ secrets.RX_TELEGRAM_CHAT_ID }}
+      REPO_READ_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Restore existing RX private pairing
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/rx-alerts-state
+          key: rx-alerts-state-v2-history-review-readonly-${{ github.run_id }}
+          restore-keys: rx-alerts-state-v2-
+      - name: Validate the pilot without sending anything
+        if: github.event_name != 'schedule'
+        run: node .github/rx-history-live/worker.cjs verify
+      - name: Deliver one illustrated private draft at 15 MSK
+        if: github.event_name == 'schedule'
+        run: node .github/rx-history-live/worker.cjs deliver
+      - name: Review direct owner replies and release only at 18 MSK
+        if: github.event_name == 'schedule'
+        run: node .github/rx-history-live/worker.cjs review
