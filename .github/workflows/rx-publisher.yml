@@ -33,7 +33,6 @@ jobs:
         shell: bash
         env:
           RX_PUBLISHER_BOT_TOKEN: ${{ secrets.RX_PUBLISHER_BOT_TOKEN }}
-          RX_PUBLISHER_BOT_USERNAME: ${{ vars.RX_PUBLISHER_BOT_USERNAME }}
         run: |
           node <<'NODE'
           const fs = require('node:fs');
@@ -41,7 +40,7 @@ jobs:
           const channel = '@rx_smena';
           const repo = 'indromedas/doza-app';
           const token = process.env.RX_PUBLISHER_BOT_TOKEN ?? '';
-          const expectedBot = (process.env.RX_PUBLISHER_BOT_USERNAME ?? '').replace(/^@/, '').toLowerCase();
+          const expectedBot = 'dozacalc_onair_bot';
 
           function postFor(event) {
             const r = event.release;
@@ -87,7 +86,7 @@ jobs:
             const post = isRelease ? postFor(event) : null;
             if (isRelease && !post) { console.log('Skipped release without explicit RX publishing approval.'); return; }
             if (!/^[0-9]+:[A-Za-z0-9_-]+$/.test(token) || !/^[a-z][a-z0-9_]{4,31}$/.test(expectedBot)) {
-              throw new Error('Set RX_PUBLISHER_BOT_TOKEN and RX_PUBLISHER_BOT_USERNAME before enabling.');
+              throw new Error('Set RX_PUBLISHER_BOT_TOKEN before enabling.');
             }
             const me = await api('getMe');
             if (me.username?.toLowerCase() !== expectedBot || expectedBot === 'rxalerts_bot' || expectedBot === 'dozacalc_bot') {
