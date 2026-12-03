@@ -59,7 +59,7 @@ jobs:
           RX_TELEGRAM_BOT_TOKEN: ${{ secrets.RX_TELEGRAM_BOT_TOKEN }}
           RX_TELEGRAM_CHAT_ID: ${{ secrets.RX_TELEGRAM_CHAT_ID }}
           SEND_TEST: ${{ inputs.send_test == true || (github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Run one-time RX Telegram check 2026-12-03') }}
-          SEND_SUBSCRIBER_SNAPSHOT: ${{ github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Send requested RX subscriber summary 2026-12-03 1759 MSK' }}
+          SEND_SUBSCRIBER_SNAPSHOT: ${{ github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Deliver requested private RX subscriber snapshot 2026-12-03' }}
           RX_SMOKE_TEXT: ${{ (github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Run one-time RX Telegram check 2026-12-03') && 'Привет, проверка' || '' }}
         run: |
           node <<'NODE'
@@ -190,17 +190,26 @@ jobs:
           }
 
           async function sendSubscriberSnapshot() {
+            require('node:dns').setDefaultResultOrder('ipv4first');
             const now = Date.now();
             if (now < Date.parse('2026-12-03T14:58:00Z') || now >= Date.parse('2026-12-03T15:35:00Z')) {
               console.log('RX requested subscriber snapshot: one-time window closed; no message sent.');
               return;
             }
             if (!/^[1-9][0-9]{0,15}$/.test(chatId)) throw new Error('Telegram recipient has not been paired.');
-            const me = await botApi('getMe');
+            async function readTelegram(method, data) {
+              for (let n = 0; n < 3; n += 1) {
+                try { return await botApi(method, data); } catch {
+                  if (n === 2) throw new Error('Telegram snapshot read failed before sending: ' + method);
+                  await wait(1000 * (n + 1));
+                }
+              }
+            }
+            const me = await readTelegram('getMe');
             if (me.username?.toLowerCase() !== 'rxalerts_bot') throw new Error('Telegram token does not belong to RX Duty.');
-            const dest = await botApi('getChat', { chat_id: chatId });
+            const dest = await readTelegram('getChat', { chat_id: chatId });
             if (dest.type !== 'private' || String(dest.id) !== chatId) throw new Error('Telegram recipient verification failed.');
-            const count = await botApi('getChatMemberCount', { chat_id: '@rx_smena' });
+            const count = await readTelegram('getChatMemberCount', { chat_id: '@rx_smena' });
             if (!Number.isSafeInteger(count) || count < 0) throw new Error('Telegram returned an invalid subscriber count.');
             let prior;
             try { prior = JSON.parse(fs.readFileSync(subscribersFile, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
@@ -211,6 +220,7 @@ jobs:
               const signed = delta > 0 ? '+' + delta : delta < 0 ? '−' + Math.abs(delta) : 'без изменений';
               text += '\nС последней плановой проверки: ' + signed + '.';
             }
+            console.log('RX requested subscriber snapshot sending: ' + count + ' subscribers.');
             const sent = await botApi('sendMessage', { chat_id: chatId, text, link_preview_options: { is_disabled: true } });
             if (sent.chat?.type !== 'private' || String(sent.chat.id) !== chatId || !Number.isSafeInteger(sent.message_id)) throw new Error('Telegram subscriber snapshot delivery unconfirmed.');
             console.log('RX requested subscriber snapshot delivered privately: '+ count + ' subscribers.');
@@ -279,7 +289,7 @@ jobs:
           NODE
 
       - name: Save health state
-        if: success() && github.event_name != 'workflow_run' && inputs.send_test != true && !(github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Run one-time RX Telegram check 2026-12-03') && !(github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Send requested RX subscriber summary 2026-12-03 1759 MSK')
+        if: success() && github.event_name != 'workflow_run' && inputs.send_test != true && !(github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Run one-time RX Telegram check 2026-12-03') && !(github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Deliver requested private RX subscriber snapshot 2026-12-03')
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/rx-alerts-state
