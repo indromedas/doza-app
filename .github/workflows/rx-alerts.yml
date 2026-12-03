@@ -6,6 +6,10 @@ on:
   push:
     branches: [main]
     paths: ['.github/workflows/rx-alerts.yml']
+  workflow_run:
+    workflows: ['Тесты расчётов']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       send_test:
@@ -16,12 +20,19 @@ on:
 permissions: {}
 
 concurrency:
-  group: rx-duty-monitor
+  group: ${{ github.event_name == 'workflow_run' && format('rx-duty-test-{0}', github.event.workflow_run.id) || 'rx-duty-monitor' }}
   cancel-in-progress: false
 
 jobs:
   monitor:
-    if: github.repository == 'indromedas/doza-app' && github.ref_name == 'main'
+    if: >-
+      github.repository == 'indromedas/doza-app' &&
+      github.ref_name == 'main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'failure' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == 'indromedas/doza-app'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -32,7 +43,17 @@ jobs:
           key: rx-alerts-state-v2-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: rx-alerts-state-v2-
 
+      - name: Check whether this failed attempt was already reported
+        if: github.event_name == 'workflow_run'
+        id: test_alert
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/rx-alerts-test-sent
+          key: rx-alerts-test-sent-v1-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+          lookup-only: true
+
       - name: Check RX and notify privately
+        if: github.event_name != 'workflow_run' || steps.test_alert.outputs.cache-hit != 'true'
         shell: bash
         env:
           RX_TELEGRAM_BOT_TOKEN: ${{ secrets.RX_TELEGRAM_BOT_TOKEN }}
@@ -156,6 +177,16 @@ jobs:
               : 'RX subscribers baseline: ' + count + '; no summary sent.');
           }
 
+          function failedTestsMessage(run) {
+            if (run?.name !== 'Тесты расчётов' || run.conclusion !== 'failure' ||
+                run.event !== 'push' || run.head_branch !== 'main' ||
+                run.head_repository?.full_name !== 'indromedas/doza-app' ||
+                !Number.isSafeInteger(run.id) || run.id <= 0 ||
+                !/^[0-9a-f]{40}$/i.test(run.head_sha ?? '')) return '';
+            return '🧪 RX: после обновления не прошли тесты расчётов.\nВерсия: ' +
+              run.head_sha.slice(0, 7) + '\nЖурнал тестов: https://github.com/indromedas/doza-app/actions/runs/' + run.id;
+          }
+
           async function main() {
             if (!/^[0-9]+:[A-Za-z0-9_-]+$/.test(token)) {
               throw new Error('Set RX_TELEGRAM_BOT_TOKEN in repository Actions secrets.');
@@ -163,6 +194,16 @@ jobs:
             if (!chatId) {
               try { chatId = unseal(fs.readFileSync(recipientFile, 'utf8').trim()); }
               catch (error) { if (error.code !== 'ENOENT') throw error; }
+            }
+            if (process.env.GITHUB_EVENT_NAME === 'workflow_run') {
+              if (!/^[1-9][0-9]*$/.test(chatId)) throw new Error('Telegram recipient is not paired.');
+              const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+              const message = failedTestsMessage(event.workflow_run);
+              if (!message) throw new Error('Unexpected test workflow event.');
+              await send(message);
+              fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'rx-alerts-test-sent'), 'sent\n');
+              console.log('Telegram confirmed the failed-test alert.');
+              return;
             }
             if (!chatId) {
               if (process.env.SEND_TEST === 'true') throw new Error('Telegram recipient has not been paired.');
@@ -208,8 +249,15 @@ jobs:
           NODE
 
       - name: Save health state
-        if: success() && inputs.send_test != true
+        if: success() && github.event_name != 'workflow_run' && inputs.send_test != true
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/rx-alerts-state
           key: rx-alerts-state-v2-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Remember that this failed attempt was reported
+        if: success() && github.event_name == 'workflow_run' && steps.test_alert.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/rx-alerts-test-sent
+          key: rx-alerts-test-sent-v1-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
