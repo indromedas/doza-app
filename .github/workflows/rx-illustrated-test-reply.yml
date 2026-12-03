@@ -1,0 +1,84 @@
+name: RX verify illustrated test reply
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/rx-illustrated-test-reply.yml']
+permissions: {}
+concurrency:
+  group: rx-verify-illustrated-test-reply
+  cancel-in-progress: false
+jobs:
+  private-test:
+    if: github.repository == 'indromedas/doza-app' && github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Restore existing private recipient without modifying it
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/rx-alerts-state
+          key: rx-alerts-state-v2-review-readonly-${{ github.run_id }}
+          restore-keys: rx-alerts-state-v2-
+      - name: Read only the paired owner’s illustrated-test reply
+        env:
+          RX_TELEGRAM_BOT_TOKEN: ${{ secrets.RX_TELEGRAM_BOT_TOKEN }}
+          RX_TELEGRAM_CHAT_ID: ${{ secrets.RX_TELEGRAM_CHAT_ID }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const path = require('node:path');
+          require('node:dns').setDefaultResultOrder('ipv4first');
+          const token = (process.env.RX_TELEGRAM_BOT_TOKEN || '').trim();
+          const pause = ms => new Promise(resolve=>setTimeout(resolve,ms));
+          function pairedId() {
+            if (process.env.RX_TELEGRAM_CHAT_ID) return process.env.RX_TELEGRAM_CHAT_ID.trim();
+            const raw = Buffer.from(fs.readFileSync(path.join(process.env.RUNNER_TEMP,'rx-alerts-state','recipient.enc'),'utf8').trim(),'base64');
+            const key = crypto.createHmac('sha256',token).update('rx-duty-monitor recipient v1').digest();
+            const d = crypto.createDecipheriv('aes-256-gcm',key,raw.subarray(0,12));
+            d.setAuthTag(raw.subarray(12,28));
+            return Buffer.concat([d.update(raw.subarray(28)),d.final()]).toString('utf8');
+          }
+          async function telegram(method,body) {
+            const count=method==='sendMessage'?1:3;
+            for(let i=0;i<count;i++){
+              try {
+                const response=await fetch('https://api.telegram.org/bot'+token+'/'+method,{
+                  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{}),signal:AbortSignal.timeout(22000)
+                });
+                const data=await response.json();
+                if(response.ok&&data.ok===true)return data.result;
+              } catch {}
+              if(i+1<count) await pause(1500*(i+1));
+            }
+            throw new Error('Telegram call not confirmed: '+method);
+          }
+          function decision(s) {
+            const x=String(s??'').toLowerCase().trim().replace(/[.!]+$/,'').trim();
+            if(x==='не публикуй')return 'declined';
+            if(x==='публикуй')return 'approved';
+            return null;
+          }
+          async function main(){
+            if(!/^[0-9]+:[A-Za-z0-9_-]+$/.test(token))throw Error('Private alert credential not available.');
+            const id=pairedId();
+            if(!/^[1-9][0-9]{0,15}$/.test(id)||(await telegram('getMe')).username?.toLowerCase()!=='rxalerts_bot')throw Error('Unexpected bot identity or recipient.');
+            const min=Math.floor(Date.parse('2026-12-03T12:55:34Z')/1000);
+            const updates=await telegram('getUpdates',{timeout:10,limit:100,allowed_updates:['message']});
+            const fromOwner=updates.map(x=>x.message).filter(m=>m?.chat?.type==='private'&&String(m.chat.id)===id&&String(m.from?.id)===id&&m.date>=min);
+            const tied=fromOwner.filter(m=>m.reply_to_message?.text?.startsWith('ТЕСТ · полный черновик')&&m.reply_to_message.text.includes('От сена до варфарина')).at(-1);
+            const plain=fromOwner.filter(m=>!m.reply_to_message&&decision(m.text)).at(-1);
+            if(tied) {
+              console.log('Illustrated test: exact reply '+(decision(tied.text)||'other')+'. Read only; no channel publication.');
+            } else if(plain) {
+              console.log('Illustrated test: standalone '+decision(plain.text)+' after delivery. Read only; no channel publication.');
+            } else {
+              console.log('Illustrated test: no matching reply observed. Read only; no channel publication.');
+            }
+          }
+          main().catch(e=>{
+            console.error(/^(Private alert |Unexpected bot |Telegram call )/.test(e.message)?e.message:'Illustrated reply verification unavailable.');
+            process.exitCode=1;
+          });
+          NODE
