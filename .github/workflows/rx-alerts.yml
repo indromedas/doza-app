@@ -119,6 +119,43 @@ jobs:
             if (!response.ok || result.ok !== true) throw new Error('Telegram rejected the notification (HTTP ' + response.status + ').');
           }
 
+          const subscribersFile = path.join(process.env.RUNNER_TEMP, 'rx-alerts-state', 'subscribers.json');
+
+          function moscowReportTime(now) {
+            const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+              timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit',
+              hour: '2-digit', hourCycle: 'h23'
+            }).formatToParts(now).filter(p => p.type !== 'literal').map(p => [p.type, p.value]));
+            return { day: parts.year + '-' + parts.month + '-' + parts.day, evening: Number(parts.hour) >= 19 };
+          }
+
+          function summaryFor(before, after) {
+            const change = after - before;
+            if (!change) return '';
+            return '📊 «RX | На смене»: ' + after + ' подписчиков. Изменение с прошлой сводки: ' +
+              (change > 0 ? '+' : '−') + Math.abs(change) + '.';
+          }
+
+          async function checkSubscribers() {
+            const { day, evening } = moscowReportTime(new Date());
+            let previous = null;
+            try {
+              previous = JSON.parse(fs.readFileSync(subscribersFile, 'utf8'));
+              if (!Number.isSafeInteger(previous.count) || previous.count < 0 ||
+                   !/^\d{4}-\d{2}-\d{2}$/.test(previous.day)) throw new Error('invalid state');
+            } catch (error) { if (error.code !== 'ENOENT') throw error; }
+            if (previous && (!evening || day <= previous.day)) return;
+
+            const count = await botApi('getChatMemberCount', { chat_id: '@rx_smena' });
+            if (!Number.isSafeInteger(count) || count < 0) throw new Error('invalid Telegram count');
+            const message = previous ? summaryFor(previous.count, count) : '';
+            if (message) await send(message);
+            fs.writeFileSync(subscribersFile, JSON.stringify({ day, count }));
+            console.log(previous
+              ? 'RX subscribers: ' + count + (message ? '; Telegram confirmed the summary.' : '; unchanged, no summary sent.')
+              : 'RX subscribers baseline: ' + count + '; no summary sent.');
+          }
+
           async function main() {
             if (!/^[0-9]+:[A-Za-z0-9_-]+$/.test(token)) {
               throw new Error('Set RX_TELEGRAM_BOT_TOKEN in repository Actions secrets.');
@@ -156,6 +193,10 @@ jobs:
             if (alert === 'recovery') await send('🟢 RX: веб-версия калькулятора снова открывается.\n' + rxUrl);
             fs.mkdirSync(path.dirname(stateFile), { recursive: true });
             fs.writeFileSync(stateFile, after + '\n');
+            try { await checkSubscribers(); }
+            catch {
+              console.log('::warning::RX subscriber check did not complete. Site monitoring is unaffected.');
+            }
             console.log('RX web check: ' + after + (alert ? '; Telegram confirmed the update.' : '; no alert needed.'));
           }
 
