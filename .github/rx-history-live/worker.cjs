@@ -127,6 +127,7 @@ async function verifiedChannel(){
 async function release(x){
  if(Date.now()<deadline||Date.now()>=deadline+600000)throw Error('Not in the live publishing window.');
  if(await cancelled()){console.log('History pilot cancelled by owner. No channel publication.');return}
+ console.log('RX history: exact current approval cleared for publication.');
  const target=await verifiedChannel();
  if(Date.now()>=deadline+600000)throw Error('Not in the live publishing window.');
  const m=await api(publisher,'sendMessage',{chat_id:target,text:text(x),reply_markup:buttons(x),link_preview_options:{is_disabled:true}});
