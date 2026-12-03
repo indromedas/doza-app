@@ -122,6 +122,14 @@ jobs:
             process.exitCode = 1;
           });
           NODE
+      - name: Record the connection check result
+        if: success() && github.event_name != 'release'
+        shell: bash
+        run: |
+          printf '%s\n' '### RX publisher connection verified' \
+            'Telegram confirmed the dedicated bot and its publishing permission in RX | На смене.' \
+            'This check did not publish anything.' >> "$GITHUB_STEP_SUMMARY"
+
       - name: Check whether Telegram confirmed a publication
         if: success() && github.event_name == 'release' && steps.sent.outputs.cache-hit != 'true'
         id: confirmation
