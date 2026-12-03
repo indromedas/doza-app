@@ -39,7 +39,7 @@ jobs:
           const path = require('node:path');
           const channel = '@rx_smena';
           const repo = 'indromedas/doza-app';
-          const token = process.env.RX_PUBLISHER_BOT_TOKEN ?? '';
+          const token = (process.env.RX_PUBLISHER_BOT_TOKEN ?? '').trim();
           const expectedBot = 'dozacalc_onair_bot';
 
           function postFor(event) {
@@ -85,8 +85,9 @@ jobs:
             const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
             const post = isRelease ? postFor(event) : null;
             if (isRelease && !post) { console.log('Skipped release without explicit RX publishing approval.'); return; }
+            if (!token) throw new Error('Set RX_PUBLISHER_BOT_TOKEN: no repository secret was provided to the workflow.');
             if (!/^[0-9]+:[A-Za-z0-9_-]+$/.test(token) || !/^[a-z][a-z0-9_]{4,31}$/.test(expectedBot)) {
-              throw new Error('Set RX_PUBLISHER_BOT_TOKEN before enabling.');
+              throw new Error('Set RX_PUBLISHER_BOT_TOKEN to the BotFather token only, without a label or link.');
             }
             const me = await api('getMe');
             if (me.username?.toLowerCase() !== expectedBot || expectedBot === 'rxalerts_bot' || expectedBot === 'dozacalc_bot') {
