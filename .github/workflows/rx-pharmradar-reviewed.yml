@@ -1,0 +1,147 @@
+name: RX PharmRadar Publisher
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/rx-pharmradar-reviewed.yml'
+      - '.github/rx-pharmradar-reviewed/*.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rx-pharmradar-reviewed-publisher
+  cancel-in-progress: false
+jobs:
+  minute:
+    if: github.repository == 'indromedas/doza-app' && github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify pipeline or publish one approved illustrated post
+        env:
+          RX_TOKEN: ${{ secrets.RX_PUBLISHER_BOT_TOKEN }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          require('node:dns').setDefaultResultOrder('ipv4first');
+          const fs = require('node:fs');
+          const cp = require('node:child_process');
+          const token = (process.env.RX_TOKEN || '').trim();
+          const path = '.github/workflows/rx-pharmradar-reviewed.yml';
+          const footer = 'RX бесплатный и останется бесплатным. Проект живёт и развивается благодаря добровольным пожертвованиям.';
+          const links = {inline_keyboard:[
+            [{text:'💊 Открыть калькулятор RX',url:'https://t.me/dozacalc_bot/calc'}],
+            [{text:'💚 Поддержать проект',url:'https://pay.cloudtips.ru/p/cb4b7608'}]
+          ]};
+          const surplus = [
+            'can_change_info','can_edit_messages','can_delete_messages','can_invite_users',
+            'can_restrict_members','can_promote_members','can_manage_video_chats',
+            'can_post_stories','can_edit_stories','can_delete_stories',
+            'can_manage_direct_messages','can_manage_topics','can_pin_messages','can_manage_tags'
+          ];
+          function datePath(utc) {
+            const date = utc.slice(0,10);
+            const hm = utc.slice(11,16);
+            if (date < '2026-12-09' || new Date(utc).getUTCDay() !== 3 || hm < '17:00' || hm >= '17:45') return null;
+            return '.github/rx-pharmradar-reviewed/' + date + '.json';
+          }
+          function prepare(data,date) {
+            const {title,body,image,source,approval} = data;
+            if (typeof approval !== 'string' || !/^Sentinel_[a-z0-9]{20,64}$/.test(approval)) throw Error('Invalid approval reference.');
+            if (data.date !== date || typeof title !== 'string' || !title.trim() ||
+                /[\r\n]/.test(title) || typeof body !== 'string' || !body.trim() ||
+                (image != null && (typeof image !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(image) || image.length > 400000)) || typeof source !== 'string' || !/^https:\/\/[^\s]+$/.test(source) || source.length > 300) throw Error('Invalid approved queue item.');
+            const jpeg = image == null ? null : Buffer.from(image,'base64');
+            if (jpeg && (jpeg.length < 32 || jpeg[0] !== 255 || jpeg[1] !== 216 || jpeg.at(-2) !== 255 || jpeg.at(-1) !== 217)) throw Error('Invalid JPEG.');
+            const caption = 'Фармрадар RX\n\n' + title + '\n\n' + body + '\n\n' + footer;
+            if (caption.length > 950) throw Error('Caption exceeds safe length.');
+            return {caption,jpeg,source};
+          }
+          async function api(method, fields) {
+            let res, data;
+            try {
+              const form = fields instanceof FormData;
+              res = await fetch('https://api.telegram.org/bot' + token + '/' + method, {
+                method:'POST',body:form ? fields : JSON.stringify(fields || {}),
+                ...(form ? {} : {headers:{'Content-Type':'application/json'}}),
+                signal:AbortSignal.timeout(15000)
+              });
+              data = await res.json();
+            } catch { throw Error('Telegram ' + method + ' could not be confirmed. Do not retry posting without checking the channel.'); }
+            if (!res.ok || data.ok !== true) throw Error('Telegram ' + method + ' returned HTTP ' + res.status + '.');
+            return data.result;
+          }
+          async function readApi(method, fields) {
+            for (let attempt = 0; ; attempt++) {
+              try { return await api(method,fields); }
+              catch (e) {
+                if (attempt >= 2 || !/could not be confirmed|HTTP (429|5\d\d)/.test(e.message)) throw e;
+                await new Promise(resolve=>setTimeout(resolve, 2000 * (attempt + 1)));
+              }
+            }
+          }
+          async function verify() {
+            if (!/^[0-9]+:[A-Za-z0-9_-]+$/.test(token)) throw Error('Missing publisher credential.');
+            const me = await readApi('getMe');
+            if (me.username?.toLowerCase() !== 'dozacalc_onair_bot') throw Error('Wrong Telegram bot.');
+            const chat = await readApi('getChat',{chat_id:'@rx_smena'});
+            if (chat.type !== 'channel' || chat.username?.toLowerCase() !== 'rx_smena') throw Error('Wrong Telegram channel.');
+            const access = await readApi('getChatMember',{chat_id:chat.id,user_id:me.id});
+            if (access.status !== 'administrator' || access.can_post_messages !== true || surplus.some(k=>access[k]===true)) throw Error('Unexpected publisher permissions.');
+            return chat.id;
+          }
+          function assert(x) { if (!x) throw Error('Scheduling self-test failed.'); }
+          function selfTest() {
+            assert(!datePath('2026-12-08T17:00:00Z'));
+            assert(!datePath('2026-12-09T16:59:59Z'));
+            assert(datePath('2026-12-09T17:00:00Z') === '.github/rx-pharmradar-reviewed/2026-12-09.json');
+            assert(!datePath('2026-12-09T17:45:00Z'));
+            assert(datePath('2026-12-16T17:00:00Z') === '.github/rx-pharmradar-reviewed/2026-12-16.json');
+            const jpeg = Buffer.alloc(48); jpeg[0]=255; jpeg[1]=216; jpeg[46]=255; jpeg[47]=217;
+            const sample = prepare({date:'2026-12-04',title:'RX',body:'Check',approval:'Sentinel_9055a667772f8191a74adcddb685a1f1',source:'https://example.org/history',image:jpeg.toString('base64')},'2026-12-04');
+            assert(sample.caption.includes(footer) && sample.jpeg.equals(jpeg));
+            assert(links.inline_keyboard.length === 2);
+          }
+          async function main() {
+            selfTest();
+            const git = (...args) => cp.execFileSync('git',args,{encoding:'utf8'}).trim();
+            const manual = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch';
+            const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8'));
+            const changes = git('diff-tree','--no-commit-id','--name-status','-r','HEAD').split('\n');
+            if (manual || changes.some(l=>l.split('\t').includes(path))) {
+              await verify();
+              console.log('RX PharmRadar read-only connection and validation checks passed. Nothing published.');
+              return;
+            }
+            if (process.env.GITHUB_EVENT_NAME !== 'push' || process.env.GITHUB_RUN_ATTEMPT !== '1' ||
+                event.before !== git('rev-parse','HEAD^') || event.after !== process.env.GITHUB_SHA) {
+              console.log('Not a first attempt for an approved single push; no post.');
+              return;
+            }
+            const utc = new Date().toISOString();
+            const today = datePath(utc);
+            if (!today || changes.length !== 1 || changes[0] !== 'A\t' + today) {
+              console.log('Not today’s new queue item in the pilot window; no post.');
+              return;
+            }
+            const item = prepare(JSON.parse(fs.readFileSync(today,'utf8')),utc.slice(0,10));
+            const dest = await verify();
+            const fields = new FormData();
+            fields.set('chat_id',String(dest));
+            fields.set('caption',item.caption);
+            fields.set('reply_markup',JSON.stringify({inline_keyboard:[[{text:'📚 Первоисточник',url:item.source}],...links.inline_keyboard]}));
+            if (item.jpeg) fields.set('photo',new Blob([item.jpeg],{type:'image/jpeg'}),'rx-pharmradar-reviewed.jpg');
+            const sent = item.jpeg ? await api('sendPhoto',fields) : await api('sendMessage',{chat_id:dest,text:item.caption,reply_markup:JSON.parse(fields.get('reply_markup')),link_preview_options:{is_disabled:true}});
+            if (sent.chat?.id !== dest || !Number.isSafeInteger(sent.message_id) || sent.message_id <= 0 || (item.jpeg && !sent.photo?.length)) throw Error('Publication not confirmed. Check channel before any retry.');
+            console.log('Telegram confirmed approved PharmRadar publication: https://t.me/rx_smena/' + sent.message_id);
+          }
+          main().catch(e=>{
+            const safe = /^(Invalid |Caption |Missing publisher |Wrong Telegram |Unexpected publisher permissions|Scheduling self-test |Telegram |Publication not confirmed)/;
+            console.error(safe.test(e.message) ? e.message : 'Unexpected RX PharmRadar error. Check channel before retry.');
+            process.exitCode=1;
+          });
+          NODE
