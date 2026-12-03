@@ -131,15 +131,34 @@ jobs:
             }
             const item = prepare(JSON.parse(fs.readFileSync(today,'utf8')),utc.slice(0,10));
             const dest = await verify();
-            const photoFits = item.jpeg && item.caption.length <= 950;
-            const fields = new FormData();
-            fields.set('chat_id',String(dest));
-            fields.set('caption',item.caption);
-            fields.set('reply_markup',JSON.stringify({inline_keyboard:[[{text:'📚 Источник истории',url:item.source}],...links.inline_keyboard]}));
-            if (photoFits) fields.set('photo',new Blob([item.jpeg],{type:'image/jpeg'}),'rx.jpg');
-            const sent = photoFits ? await api('sendPhoto',fields)
-              : await api('sendMessage',{chat_id:dest,text:item.caption,reply_markup:JSON.parse(fields.get('reply_markup')),link_preview_options:{is_disabled:true}});
-            if (sent.chat?.id !== dest || !Number.isSafeInteger(sent.message_id) || sent.message_id <= 0 || (photoFits && !sent.photo?.length)) throw Error('Publication not confirmed. Check channel before any retry.');
+            const photoFits = item.caption.length <= 950;
+            const markup = {inline_keyboard:[[{text:'📚 Первоисточник',url:item.source}],...links.inline_keyboard]};
+            function photoFields() {
+              const fields = new FormData();
+              fields.set('chat_id',String(dest));
+              fields.set('photo',new Blob([item.jpeg],{type:'image/jpeg'}),'rx.jpg');
+              return fields;
+            }
+            function matches(m) {
+              return m.chat?.id === dest && Number.isSafeInteger(m.message_id) && m.message_id > 0;
+            }
+            let sent;
+            if (photoFits) {
+              const fields=photoFields();
+              fields.set('caption',item.caption);
+              fields.set('reply_markup',JSON.stringify(markup));
+              sent=await api('sendPhoto',fields);
+              if (!matches(sent) || !sent.photo?.length) throw Error('Publication not confirmed. Check channel before any retry.');
+            } else {
+              sent=await api('sendMessage',{chat_id:dest,text:item.caption,reply_markup:markup,link_preview_options:{is_disabled:true}});
+              if (!matches(sent)) throw Error('Publication not confirmed. Check channel before any retry.');
+              console.log('Main text published; companion image pending: https://t.me/rx_smena/'+sent.message_id);
+              const fields=photoFields();
+              fields.set('reply_parameters',JSON.stringify({message_id:sent.message_id,allow_sending_without_reply:false}));
+              const cover=await api('sendPhoto',fields);
+              if (!matches(cover)||!cover.photo?.length||cover.reply_to_message?.message_id!==sent.message_id) throw Error('Publication not confirmed in full. Check channel before any retry.');
+              console.log('Telegram confirmed linked cover: https://t.me/rx_smena/'+cover.message_id);
+            }
             console.log('Telegram confirmed pharmacy history publication: https://t.me/rx_smena/' + sent.message_id);
           }
           main().catch(e=>{
