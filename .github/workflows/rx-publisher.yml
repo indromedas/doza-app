@@ -1,0 +1,132 @@
+name: RX Release Publisher
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/rx-publisher.yml']
+
+permissions: {}
+
+jobs:
+  publisher:
+    if: github.repository == 'indromedas/doza-app' && (github.event_name == 'release' && github.run_attempt == 1 || github.event_name != 'release' && github.ref_name == 'main')
+    concurrency:
+      group: ${{ github.event_name == 'release' && format('rx-release-{0}', github.event.release.id) || format('rx-publisher-check-{0}', github.run_id) }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check publication marker
+        if: github.event_name == 'release'
+        id: sent
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/rx-publisher-sent
+          key: rx-publisher-sent-v1-${{ github.event.release.id }}
+          lookup-only: true
+
+      - name: Verify access or publish an explicitly approved release
+        if: github.event_name != 'release' || steps.sent.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          RX_PUBLISHER_BOT_TOKEN: ${{ secrets.RX_PUBLISHER_BOT_TOKEN }}
+          RX_PUBLISHER_BOT_USERNAME: ${{ vars.RX_PUBLISHER_BOT_USERNAME }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const channel = '@rx_smena';
+          const repo = 'indromedas/doza-app';
+          const token = process.env.RX_PUBLISHER_BOT_TOKEN ?? '';
+          const expectedBot = (process.env.RX_PUBLISHER_BOT_USERNAME ?? '').replace(/^@/, '').toLowerCase();
+
+          function postFor(event) {
+            const r = event.release;
+            if (event.action !== 'published' || event.repository?.full_name !== repo ||
+                !r || r.draft !== false || r.prerelease !== false || !Number.isSafeInteger(r.id) || r.id <= 0) return null;
+            const lines = String(r.body ?? '').replace(/\r\n/g, '\n').trim().split('\n');
+            if (lines.shift()?.trim() !== '<!-- rx-news -->') return null;
+            const body = lines.join('\n').trim();
+            const title = String(r.name || r.tag_name || '').trim();
+            if (!body || body.length > 1600 || !title || title.length > 120 || /[\r\n]/.test(title) ||
+                !/^[a-zA-Z0-9._-]{1,100}$/.test(r.tag_name ?? '')) {
+              throw new Error('Approved release text is empty or exceeds the publishing limits.');
+            }
+            return {
+              text: '🆕 RX: ' + title + '\n\n' + body +
+                '\n\nRX бесплатный и останется бесплатным. Проект живёт и развивается благодаря добровольным пожертвованиям.',
+              link_preview_options: { is_disabled: true },
+              reply_markup: { inline_keyboard: [
+                [{ text: '💊 Открыть калькулятор RX', url: 'https://t.me/dozacalc_bot/calc' }],
+                [{ text: '💚 Поддержать проект', url: 'https://pay.cloudtips.ru/p/cb4b7608' }]
+              ] }
+            };
+          }
+
+          async function api(method, payload = {}) {
+            let response, result;
+            try {
+              response = await fetch('https://api.telegram.org/bot' + token + '/' + method, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload), signal: AbortSignal.timeout(15000)
+              });
+              result = await response.json();
+            } catch {
+              throw new Error(method === 'sendMessage' ? 'Telegram send is unconfirmed. Check the channel before any retry.' : 'Telegram connection could not be confirmed.');
+            }
+            if (!response.ok || result.ok !== true) throw new Error('Telegram ' + method + ' rejected the request (HTTP ' + response.status + ').');
+            return result.result;
+          }
+
+          async function main() {
+            const isRelease = process.env.GITHUB_EVENT_NAME === 'release';
+            const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+            const post = isRelease ? postFor(event) : null;
+            if (isRelease && !post) { console.log('Skipped release without explicit RX publishing approval.'); return; }
+            if (!/^[0-9]+:[A-Za-z0-9_-]+$/.test(token) || !/^[a-z][a-z0-9_]{4,31}$/.test(expectedBot)) {
+              throw new Error('Set RX_PUBLISHER_BOT_TOKEN and RX_PUBLISHER_BOT_USERNAME before enabling.');
+            }
+            const me = await api('getMe');
+            if (me.username?.toLowerCase() !== expectedBot || expectedBot === 'rxalerts_bot' || expectedBot === 'dozacalc_bot') {
+              throw new Error('The token is not for the dedicated publisher.');
+            }
+            const chat = await api('getChat', { chat_id: channel });
+            if (chat.type !== 'channel' || chat.username?.toLowerCase() !== 'rx_smena') throw new Error('Telegram channel did not match the expected destination.');
+            const membership = await api('getChatMember', { chat_id: chat.id, user_id: me.id });
+            if (membership.status !== 'administrator' || membership.can_post_messages !== true) {
+              throw new Error('Grant the publisher permission to post messages in RX | На смене.');
+            }
+            if (!isRelease) { console.log('Verified the dedicated bot, destination and publishing permission. Nothing posted.'); return; }
+            const result = await api('sendMessage', { chat_id: chat.id, ...post });
+            if (!Number.isSafeInteger(result.message_id) || result.message_id <= 0 || result.chat?.id !== chat.id) {
+              throw new Error('Posting is unconfirmed. Check the channel before any retry.');
+            }
+            fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'rx-publisher-sent'), String(result.message_id));
+            console.log('Telegram confirmed publication: https://t.me/rx_smena/' + result.message_id);
+          }
+
+          main().catch(error => {
+            const safe = /^(Telegram |Set RX_|The token |Grant the |Approved release |Posting is unconfirmed)/.test(error.message)
+              ? error.message : 'Unexpected publisher error. Check the channel before any retry.';
+            console.error(safe);
+            process.exitCode = 1;
+          });
+          NODE
+      - name: Check whether Telegram confirmed a publication
+        if: success() && github.event_name == 'release' && steps.sent.outputs.cache-hit != 'true'
+        id: confirmation
+        shell: bash
+        run: |
+          if test -s "$RUNNER_TEMP/rx-publisher-sent"; then
+            echo "sent=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save publication marker
+        if: steps.confirmation.outputs.sent == 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/rx-publisher-sent
+          key: rx-publisher-sent-v1-${{ github.event.release.id }}
