@@ -99,6 +99,13 @@ jobs:
             if (membership.status !== 'administrator' || membership.can_post_messages !== true) {
               throw new Error('Grant the publisher permission to post messages in RX | На смене.');
             }
+            const extraRights = [
+              'can_change_info', 'can_edit_messages', 'can_delete_messages', 'can_invite_users',
+              'can_restrict_members', 'can_promote_members', 'can_manage_video_chats',
+              'can_post_stories', 'can_edit_stories', 'can_delete_stories', 'can_manage_direct_messages',
+              'can_manage_topics', 'can_pin_messages', 'can_manage_tags'
+            ].filter(flag => membership[flag] === true);
+            if (extraRights.length) throw new Error('Grant the publisher only permission to post; remove extra rights: ' + extraRights.join(', '));
             if (!isRelease) { console.log('Verified the dedicated bot, destination and publishing permission. Nothing posted.'); return; }
             const result = await api('sendMessage', { chat_id: chat.id, ...post });
             if (!Number.isSafeInteger(result.message_id) || result.message_id <= 0 || result.chat?.id !== chat.id) {
