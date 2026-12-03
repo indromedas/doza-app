@@ -1,0 +1,63 @@
+name: RX Publication Alerts
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/rx-publication-alerts.yml'
+      - '.github/rx-publication-alerts/watch.cjs'
+  workflow_dispatch:
+  workflow_run:
+    workflows: [RX Minute Publisher, RX Pharmacy History Publisher, RX PharmRadar Publisher, RX History Live Review Pilot]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '35 15,17 * * *'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rx-publication-alerts-v1
+  cancel-in-progress: false
+jobs:
+  alert:
+    if: github.repository == 'indromedas/doza-app' && github.ref_name == 'main' && github.run_attempt == 1 && (github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Restore private destination
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/rx-alerts-state
+          key: rx-alerts-state-v2-publication-readonly-${{ github.run_id }}
+          restore-keys: rx-alerts-state-v2-
+      - name: Restore publication alert deduplication
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/rx-publication-alerts
+          key: rx-publication-alert-dedupe-v1-${{ github.run_id }}
+          restore-keys: rx-publication-alert-dedupe-v1-
+      - name: Check approved publication without access to publisher
+        id: inspect
+        env:
+          RX_DUTY_TOKEN: ${{ secrets.RX_TELEGRAM_BOT_TOKEN }}
+          RX_PRIVATE_CHAT: ${{ secrets.RX_TELEGRAM_CHAT_ID }}
+          RX_PUB_ALERT_STATE: ${{ runner.temp }}/rx-publication-alerts
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            workflow_run) mode=inspect ;;
+            schedule) mode=watchdog ;;
+            *) mode=verify ;;
+          esac
+          node .github/rx-publication-alerts/watch.cjs "$mode"
+      - name: Remember alert attempts, never blindly resend
+        if: always() && steps.inspect.outputs.remember == 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/rx-publication-alerts
+          key: rx-publication-alert-dedupe-v1-${{ github.run_id }}
