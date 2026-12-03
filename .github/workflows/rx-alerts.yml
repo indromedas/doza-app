@@ -1,0 +1,114 @@
+name: RX Duty Monitor
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      send_test:
+        description: 'Send a private Telegram test message instead of checking RX'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: rx-duty-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    if: github.repository == 'indromedas/doza-app' && github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Restore the last health state
+        if: inputs.send_test != true
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/rx-alerts-state
+          key: rx-alerts-state-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: rx-alerts-state-v1-
+
+      - name: Check RX and notify privately
+        shell: bash
+        env:
+          RX_TELEGRAM_BOT_TOKEN: ${{ secrets.RX_TELEGRAM_BOT_TOKEN }}
+          RX_TELEGRAM_CHAT_ID: ${{ secrets.RX_TELEGRAM_CHAT_ID }}
+          SEND_TEST: ${{ inputs.send_test == true }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { setTimeout: wait } = require('node:timers/promises');
+
+          const rxUrl = 'https://indromedas.github.io/doza-app/';
+          const token = process.env.RX_TELEGRAM_BOT_TOKEN ?? '';
+          const chatId = process.env.RX_TELEGRAM_CHAT_ID ?? '';
+          const stateFile = path.join(process.env.RUNNER_TEMP, 'rx-alerts-state', 'status');
+          const parseState = value => ['up', 'down'].includes(value) ? value : 'unknown';
+          const alertFor = (before, after) => after === 'down' && before !== 'down' ? 'outage'
+            : after === 'up' && before === 'down' ? 'recovery' : '';
+
+          async function probe() {
+            try {
+              const response = await fetch(rxUrl, { redirect: 'error', cache: 'no-store',
+                headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(12000) });
+              if (!response.ok) return false;
+              const body = await response.text();
+              return /id\s*=\s*["']paneHome["']/i.test(body) && body.includes('Калькулятор дозировок');
+            } catch { return false; }
+          }
+
+          async function send(message) {
+            let response, result;
+            try {
+              response = await fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: chatId, text: message, link_preview_options: { is_disabled: true } }),
+                signal: AbortSignal.timeout(15000)
+              });
+              result = await response.json();
+            } catch { throw new Error('Telegram notification could not be confirmed.'); }
+            if (!response.ok || result.ok !== true) throw new Error('Telegram rejected the notification (HTTP ' + response.status + ').');
+          }
+
+          async function main() {
+            if (!/^[0-9]+:[A-Za-z0-9_-]+$/.test(token) || !/^[1-9][0-9]*$/.test(chatId)) {
+              throw new Error('Set RX_TELEGRAM_BOT_TOKEN and a positive private RX_TELEGRAM_CHAT_ID in repository Actions secrets.');
+            }
+            if (process.env.SEND_TEST === 'true') {
+              await send('🔔 RX Дежурный: тестовое уведомление. Связь с Telegram работает.');
+              console.log('Telegram confirmed the test notification.');
+              return;
+            }
+            let before = 'unknown';
+            try { before = parseState(fs.readFileSync(stateFile, 'utf8').trim()); }
+            catch (error) { if (error.code !== 'ENOENT') throw error; }
+            let reachable = await probe();
+            if (!reachable) {
+              await wait(45000);
+              reachable = await probe();
+            }
+            const after = reachable ? 'up' : 'down';
+            const alert = alertFor(before, after);
+            if (alert === 'outage') await send('🔴 RX: веб-версия калькулятора не открывается. Повторная проверка подтвердила сбой.\n' + rxUrl);
+            if (alert === 'recovery') await send('🟢 RX: веб-версия калькулятора снова открывается.\n' + rxUrl);
+            fs.mkdirSync(path.dirname(stateFile), { recursive: true });
+            fs.writeFileSync(stateFile, after + '\n');
+            console.log('RX web check: ' + after + (alert ? '; Telegram confirmed the update.' : '; no alert needed.'));
+          }
+
+          main().catch(error => {
+            const safe = /^(Set RX_|Telegram )/.test(error.message) ? error.message : 'Unexpected RX monitoring error.';
+            console.error(safe);
+            process.exitCode = 1;
+          });
+          NODE
+
+      - name: Save health state
+        if: success() && inputs.send_test != true
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/rx-alerts-state
+          key: rx-alerts-state-v1-${{ github.run_id }}-${{ github.run_attempt }}
