@@ -58,7 +58,8 @@ jobs:
         env:
           RX_TELEGRAM_BOT_TOKEN: ${{ secrets.RX_TELEGRAM_BOT_TOKEN }}
           RX_TELEGRAM_CHAT_ID: ${{ secrets.RX_TELEGRAM_CHAT_ID }}
-          SEND_TEST: ${{ inputs.send_test == true }}
+          SEND_TEST: ${{ inputs.send_test == true || (github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Run one-time RX Telegram check 2026-12-03') }}
+          RX_SMOKE_TEXT: ${{ (github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Run one-time RX Telegram check 2026-12-03') && 'Привет, проверка' || '' }}
         run: |
           node <<'NODE'
           const fs = require('node:fs');
@@ -216,7 +217,7 @@ jobs:
             }
             if (!/^[1-9][0-9]*$/.test(chatId)) throw new Error('Telegram recipient is not a positive private chat ID.');
             if (process.env.SEND_TEST === 'true') {
-              await send('🔔 RX Дежурный: тестовое уведомление. Связь с Telegram работает.');
+              await send(process.env.RX_SMOKE_TEXT || '🔔 RX Дежурный: тестовое уведомление. Связь с Telegram работает.');
               console.log('Telegram confirmed the test notification.');
               return;
             }
@@ -249,7 +250,7 @@ jobs:
           NODE
 
       - name: Save health state
-        if: success() && github.event_name != 'workflow_run' && inputs.send_test != true
+        if: success() && github.event_name != 'workflow_run' && inputs.send_test != true && !(github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Run one-time RX Telegram check 2026-12-03')
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/rx-alerts-state
