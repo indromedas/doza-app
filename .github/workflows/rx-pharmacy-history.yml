@@ -27,6 +27,7 @@ jobs:
         shell: bash
         run: |
           node <<'NODE'
+          require('node:dns').setDefaultResultOrder('ipv4first');
           const fs = require('node:fs');
           const cp = require('node:child_process');
           const token = (process.env.RX_TOKEN || '').trim();
@@ -74,13 +75,22 @@ jobs:
             if (!res.ok || data.ok !== true) throw Error('Telegram ' + method + ' returned HTTP ' + res.status + '.');
             return data.result;
           }
+          async function readApi(method, fields) {
+            for (let attempt = 0; ; attempt++) {
+              try { return await api(method,fields); }
+              catch (e) {
+                if (attempt >= 2 || !/could not be confirmed|HTTP (429|5\d\d)/.test(e.message)) throw e;
+                await new Promise(resolve=>setTimeout(resolve, 2000 * (attempt + 1)));
+              }
+            }
+          }
           async function verify() {
             if (!/^[0-9]+:[A-Za-z0-9_-]+$/.test(token)) throw Error('Missing publisher credential.');
-            const me = await api('getMe');
+            const me = await readApi('getMe');
             if (me.username?.toLowerCase() !== 'dozacalc_onair_bot') throw Error('Wrong Telegram bot.');
-            const chat = await api('getChat',{chat_id:'@rx_smena'});
+            const chat = await readApi('getChat',{chat_id:'@rx_smena'});
             if (chat.type !== 'channel' || chat.username?.toLowerCase() !== 'rx_smena') throw Error('Wrong Telegram channel.');
-            const access = await api('getChatMember',{chat_id:chat.id,user_id:me.id});
+            const access = await readApi('getChatMember',{chat_id:chat.id,user_id:me.id});
             if (access.status !== 'administrator' || access.can_post_messages !== true || surplus.some(k=>access[k]===true)) throw Error('Unexpected publisher permissions.');
             return chat.id;
           }
