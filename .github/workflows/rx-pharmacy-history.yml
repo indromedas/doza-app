@@ -50,7 +50,8 @@ jobs:
             return '.github/rx-pharmacy-history/' + date + '.json';
           }
           function prepare(data,date) {
-            const {title,body,image,source} = data;
+            const {title,body,image,source,approval} = data;
+            if (typeof approval !== 'string' || !/^Sentinel_[a-z0-9]{20,64}$/.test(approval)) throw Error('Invalid approval reference.');
             if (data.date !== date || typeof title !== 'string' || !title.trim() ||
                 /[\r\n]/.test(title) || typeof body !== 'string' || !body.trim() ||
                 typeof image !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(image) ||
@@ -102,7 +103,7 @@ jobs:
             assert(!datePath('2026-12-06T15:45:00Z'));
             assert(datePath('2026-12-13T15:00:00Z') === '.github/rx-pharmacy-history/2026-12-13.json');
             const jpeg = Buffer.alloc(48); jpeg[0]=255; jpeg[1]=216; jpeg[46]=255; jpeg[47]=217;
-            const sample = prepare({date:'2026-12-04',title:'RX',body:'Check',source:'https://example.org/history',image:jpeg.toString('base64')},'2026-12-04');
+            const sample = prepare({date:'2026-12-04',title:'RX',body:'Check',approval:'Sentinel_9055a667772f8191a74adcddb685a1f1',source:'https://example.org/history',image:jpeg.toString('base64')},'2026-12-04');
             assert(sample.caption.includes(footer) && sample.jpeg.equals(jpeg));
             assert(links.inline_keyboard.length === 2);
           }
