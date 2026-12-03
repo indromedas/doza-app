@@ -1,0 +1,174 @@
+name: RX Duty Monitor
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/rx-alerts.yml']
+  workflow_dispatch:
+    inputs:
+      send_test:
+        description: 'Send a private Telegram test message instead of checking RX'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: rx-duty-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    if: github.repository == 'indromedas/doza-app' && github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Restore the last health state
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/rx-alerts-state
+          key: rx-alerts-state-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: rx-alerts-state-v2-
+
+      - name: Check RX and notify privately
+        shell: bash
+        env:
+          RX_TELEGRAM_BOT_TOKEN: ${{ secrets.RX_TELEGRAM_BOT_TOKEN }}
+          RX_TELEGRAM_CHAT_ID: ${{ secrets.RX_TELEGRAM_CHAT_ID }}
+          SEND_TEST: ${{ inputs.send_test == true }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const crypto = require('node:crypto');
+          const { setTimeout: wait } = require('node:timers/promises');
+
+          const rxUrl = 'https://indromedas.github.io/doza-app/';
+          const token = process.env.RX_TELEGRAM_BOT_TOKEN ?? '';
+          let chatId = process.env.RX_TELEGRAM_CHAT_ID ?? '';
+          const recipientFile = path.join(process.env.RUNNER_TEMP, 'rx-alerts-state', 'recipient.enc');
+          const pairing = { digest: 'e4e68586b7fb439474bf49ba72513812cf193d5c9313302064093ba4626422fe', issued: 1796290949, expires: 1796334149 };
+          const key = () => crypto.createHmac('sha256', token).update('rx-duty-monitor recipient v1').digest();
+          function seal(value) {
+            const iv = crypto.randomBytes(12);
+            const cipher = crypto.createCipheriv('aes-256-gcm', key(), iv);
+            const data = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
+            return Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64');
+          }
+          function unseal(value) {
+            const data = Buffer.from(value, 'base64');
+            const decipher = crypto.createDecipheriv('aes-256-gcm', key(), data.subarray(0, 12));
+            decipher.setAuthTag(data.subarray(12, 28));
+            return Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString('utf8');
+          }
+          async function botApi(method, payload = {}) {
+            let res, result;
+            try {
+              res = await fetch('https://api.telegram.org/bot' + token + '/' + method, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload), signal: AbortSignal.timeout(15000)
+              });
+              result = await res.json();
+            } catch { throw new Error('Telegram pairing API unavailable.'); }
+            if (!res.ok || result.ok !== true) throw new Error('Telegram pairing API returned HTTP ' + res.status + '.');
+            return result.result;
+          }
+          async function findRecipient() {
+            const now = Math.floor(Date.now() / 1000);
+            if (now > pairing.expires) return '';
+            const bot = await botApi('getMe');
+            if (bot.username?.toLowerCase() !== 'rxalerts_bot') throw new Error('Telegram token does not belong to RX Duty.');
+            const updates = await botApi('getUpdates', { allowed_updates: ['message'], limit: 100, timeout: 0 });
+            const ids = new Set(updates.map(u => u.message).filter(m =>
+              m?.chat?.type === 'private' && m.from?.is_bot === false && m.chat.id === m.from.id &&
+              Number.isSafeInteger(m.chat.id) && m.chat.id > 0 &&
+              m.date >= pairing.issued - 10 && m.date <= pairing.expires &&
+              typeof m.text === 'string' &&
+              crypto.createHash('sha256').update(m.text.trim()).digest('hex') === pairing.digest
+            ).map(m => String(m.chat.id)));
+            if (ids.size > 1) throw new Error('Telegram pairing code matched multiple accounts; refusing to send.');
+            return ids.size === 1 ? [...ids][0] : '';
+          }
+          const stateFile = path.join(process.env.RUNNER_TEMP, 'rx-alerts-state', 'status');
+          const parseState = value => ['up', 'down'].includes(value) ? value : 'unknown';
+          const alertFor = (before, after) => after === 'down' && before !== 'down' ? 'outage'
+            : after === 'up' && before === 'down' ? 'recovery' : '';
+
+          async function probe() {
+            try {
+              const response = await fetch(rxUrl, { redirect: 'error', cache: 'no-store',
+                headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(12000) });
+              if (!response.ok) return false;
+              const body = await response.text();
+              return /id\s*=\s*["']paneHome["']/i.test(body) && body.includes('Калькулятор дозировок');
+            } catch { return false; }
+          }
+
+          async function send(message) {
+            let response, result;
+            try {
+              response = await fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: chatId, text: message, link_preview_options: { is_disabled: true } }),
+                signal: AbortSignal.timeout(15000)
+              });
+              result = await response.json();
+            } catch { throw new Error('Telegram notification could not be confirmed.'); }
+            if (!response.ok || result.ok !== true) throw new Error('Telegram rejected the notification (HTTP ' + response.status + ').');
+          }
+
+          async function main() {
+            if (!/^[0-9]+:[A-Za-z0-9_-]+$/.test(token)) {
+              throw new Error('Set RX_TELEGRAM_BOT_TOKEN in repository Actions secrets.');
+            }
+            if (!chatId) {
+              try { chatId = unseal(fs.readFileSync(recipientFile, 'utf8').trim()); }
+              catch (error) { if (error.code !== 'ENOENT') throw error; }
+            }
+            if (!chatId) {
+              if (process.env.SEND_TEST === 'true') throw new Error('Telegram recipient has not been paired.');
+              chatId = await findRecipient();
+              if (!chatId) { console.log('No verified private pairing yet; no message sent.'); return; }
+              await send('🔔 RX Дежурный подключён. Это тестовое сообщение. Буду писать сюда, если веб-версия RX перестанет открываться или снова заработает.');
+              fs.mkdirSync(path.dirname(recipientFile), { recursive: true });
+              fs.writeFileSync(recipientFile, seal(chatId));
+              console.log('Telegram confirmed private pairing and test delivery.');
+            }
+            if (!/^[1-9][0-9]*$/.test(chatId)) throw new Error('Telegram recipient is not a positive private chat ID.');
+            if (process.env.SEND_TEST === 'true') {
+              await send('🔔 RX Дежурный: тестовое уведомление. Связь с Telegram работает.');
+              console.log('Telegram confirmed the test notification.');
+              return;
+            }
+            let before = 'unknown';
+            try { before = parseState(fs.readFileSync(stateFile, 'utf8').trim()); }
+            catch (error) { if (error.code !== 'ENOENT') throw error; }
+            let reachable = await probe();
+            if (!reachable) {
+              await wait(45000);
+              reachable = await probe();
+            }
+            const after = reachable ? 'up' : 'down';
+            const alert = alertFor(before, after);
+            if (alert === 'outage') await send('🔴 RX: веб-версия калькулятора не открывается. Повторная проверка подтвердила сбой.\n' + rxUrl);
+            if (alert === 'recovery') await send('🟢 RX: веб-версия калькулятора снова открывается.\n' + rxUrl);
+            fs.mkdirSync(path.dirname(stateFile), { recursive: true });
+            fs.writeFileSync(stateFile, after + '\n');
+            console.log('RX web check: ' + after + (alert ? '; Telegram confirmed the update.' : '; no alert needed.'));
+          }
+
+          main().catch(error => {
+            const safe = /^(Set RX_|Telegram )/.test(error.message) ? error.message : 'Unexpected RX monitoring error.';
+            console.error(safe);
+            process.exitCode = 1;
+          });
+          NODE
+
+      - name: Save health state
+        if: success() && inputs.send_test != true
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/rx-alerts-state
+          key: rx-alerts-state-v2-${{ github.run_id }}-${{ github.run_attempt }}
