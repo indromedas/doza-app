@@ -1,0 +1,116 @@
+name: RX private illustrated sample
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/rx-private-illustrated.yml', '.github/rx-private-samples/*.json']
+permissions: {}
+concurrency:
+  group: rx-private-illustrated-sample
+  cancel-in-progress: false
+jobs:
+  private-test:
+    if: github.repository == 'indromedas/doza-app' && github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Restore existing private recipient without modifying it
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/rx-alerts-state
+          key: rx-alerts-state-v2-review-readonly-${{ github.run_id }}
+          restore-keys: rx-alerts-state-v2-
+      - name: Send an encrypted illustrated test only to the paired private chat
+        env:
+          RX_TELEGRAM_BOT_TOKEN: ${{ secrets.RX_TELEGRAM_BOT_TOKEN }}
+          RX_TELEGRAM_CHAT_ID: ${{ secrets.RX_TELEGRAM_CHAT_ID }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const path = require('node:path');
+          require('node:dns').setDefaultResultOrder('ipv4first');
+          const token = (process.env.RX_TELEGRAM_BOT_TOKEN || '').trim();
+          const pause = ms => new Promise(resolve=>setTimeout(resolve,ms));
+          function pairedId() {
+            if (process.env.RX_TELEGRAM_CHAT_ID) return process.env.RX_TELEGRAM_CHAT_ID.trim();
+            const raw = Buffer.from(fs.readFileSync(path.join(process.env.RUNNER_TEMP,'rx-alerts-state','recipient.enc'),'utf8').trim(),'base64');
+            const key = crypto.createHmac('sha256',token).update('rx-duty-monitor recipient v1').digest();
+            const d = crypto.createDecipheriv('aes-256-gcm',key,raw.subarray(0,12));
+            d.setAuthTag(raw.subarray(12,28));
+            return Buffer.concat([d.update(raw.subarray(28)),d.final()]).toString('utf8');
+          }
+          async function telegram(method,body) {
+            const count=(method==='sendMessage'||method==='sendPhoto')?1:3;
+            for(let i=0;i<count;i++){
+              try {
+                const response=await fetch('https://api.telegram.org/bot'+token+'/'+method,{
+                  method:'POST',...(body instanceof FormData ? {body} : {headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}),signal:AbortSignal.timeout(22000)
+                });
+                const data=await response.json();
+                if(response.ok&&data.ok===true)return data.result;
+              } catch {}
+              if(i+1<count) await pause(1500*(i+1));
+            }
+            throw new Error('Telegram call not confirmed: '+method);
+          }
+          function relayKey() {
+            for(let i=0;i<10;i++){
+              const key=crypto.createECDH('prime256v1');
+              try {
+                key.setPrivateKey(crypto.createHmac('sha256',token).update('RX private illustrated sample envelope key v1:'+i).digest());
+                return key;
+              } catch {}
+            }
+            throw Error('Private relay key unavailable.');
+          }
+          function openEnvelope(e,key) {
+            if(e.v!==1 || typeof e.ep!=='string'||typeof e.iv!=='string'||typeof e.tag!=='string'||typeof e.cipher!=='string'||e.cipher.length>310000)throw Error('Invalid sample envelope.');
+            const secret=key.computeSecret(Buffer.from(e.ep,'base64'));
+            const symmetric=crypto.hkdfSync('sha256',secret,Buffer.alloc(0),Buffer.from('RX private illustrated sample v1'),32);
+            const c=crypto.createDecipheriv('aes-256-gcm',symmetric,Buffer.from(e.iv,'base64'));
+            c.setAAD(Buffer.from('indromedas/doza-app private-only draft sample'));
+            c.setAuthTag(Buffer.from(e.tag,'base64'));
+            return JSON.parse(Buffer.concat([c.update(Buffer.from(e.cipher,'base64')),c.final()]).toString('utf8'));
+          }
+          async function main(){
+            if(!/^[0-9]+:[A-Za-z0-9_-]+$/.test(token))throw Error('Private alert credential not available.');
+            const key=relayKey();
+            const git=(...x)=>require('node:child_process').execFileSync('git',x,{encoding:'utf8'}).trim();
+            const event=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8'));
+            const changes=git('diff-tree','--no-commit-id','--name-status','-r','HEAD').split('\n');
+            if(changes.some(x=>x.split('\t').includes('.github/workflows/rx-private-illustrated.yml'))){
+              const id=pairedId();
+              if(!/^[1-9][0-9]{0,15}$/.test(id)||(await telegram('getMe')).username?.toLowerCase()!=='rxalerts_bot')throw Error('Unexpected bot identity or recipient.');
+              console.log('RX private sample public key: '+key.getPublicKey('base64'));
+              console.log('Private relay readiness checked. No message sent.');
+              return;
+            }
+            if(event.before!==git('rev-parse','HEAD^')||event.after!==process.env.GITHUB_SHA||changes.length!==1||!/^A\t\.github\/rx-private-samples\/[0-9a-f]{16}\.json$/.test(changes[0]))return;
+            const file=changes[0].split('\t')[1];
+            const item=openEnvelope(JSON.parse(fs.readFileSync(file,'utf8')),key);
+            if(typeof item.exp!=='number'||Date.now()>item.exp||item.exp-Date.now()>3600000||
+                typeof item.text!=='string'||item.text.length<300||item.text.length>3800||
+                typeof item.photo!=='string'||item.photo.length>225000||!item.photo.startsWith('/9j/'))throw Error('Invalid illustrated draft.');
+            const id=pairedId();
+            if(!/^[1-9][0-9]{0,15}$/.test(id)||(await telegram('getMe')).username?.toLowerCase()!=='rxalerts_bot')throw Error('Unexpected bot identity or recipient.');
+            const f=new FormData();
+            f.set('chat_id',id);
+            f.set('caption','ТЕСТ · Обложка черновика. В канал ничего не отправляется.');
+            f.set('photo',new Blob([Buffer.from(item.photo,'base64')],{type:'image/jpeg'}),'rx-cover.jpg');
+            const img=await telegram('sendPhoto',f);
+            if(String(img.chat?.id)!==id||img.chat.type!=='private'||!img.photo?.length)throw Error('Private photo delivery not confirmed.');
+            console.log('Private test cover delivered.');
+            const msg=await telegram('sendMessage',{chat_id:id,text:'ТЕСТ · полный черновик\n\n'+item.text,reply_parameters:{message_id:img.message_id,allow_sending_without_reply:false},link_preview_options:{is_disabled:true}});
+            if(String(msg.chat?.id)!==id||msg.chat.type!=='private'||msg.reply_to_message?.message_id!==img.message_id)throw Error('Private text delivery not confirmed.');
+            console.log('Private illustrated draft and linked text delivered; no channel publication.');
+          }
+          main().catch(e=>{
+            console.error(/^(Private |Unexpected bot |Invalid |Telegram call )/.test(e.message)?e.message:'Private relay unavailable; no channel publication.');
+            process.exitCode=1;
+          });
+          NODE
