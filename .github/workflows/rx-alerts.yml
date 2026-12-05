@@ -3,6 +3,8 @@ name: RX Duty Monitor
 on:
   schedule:
     - cron: '7,22,37,52 * * * *'
+    - cron: '17 16 * * *' # Subscriber check at 19:17 Moscow.
+    - cron: '47 17 * * *' # Backup subscriber check at 20:47 Moscow.
   push:
     branches: [main]
     paths: ['.github/workflows/rx-alerts.yml']
@@ -58,6 +60,7 @@ jobs:
         env:
           RX_TELEGRAM_BOT_TOKEN: ${{ secrets.RX_TELEGRAM_BOT_TOKEN }}
           RX_TELEGRAM_CHAT_ID: ${{ secrets.RX_TELEGRAM_CHAT_ID }}
+          SUBSCRIBERS_ONLY: ${{ github.event_name == 'schedule' && (github.event.schedule == '17 16 * * *' || github.event.schedule == '47 17 * * *') }}
           SEND_TEST: ${{ inputs.send_test == true || (github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Run one-time RX Telegram check 2026-12-03') }}
           SEND_SUBSCRIBER_SNAPSHOT: ${{ github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Deliver requested private RX subscriber snapshot 2026-12-03' }}
           RX_SMOKE_TEXT: ${{ (github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Run one-time RX Telegram check 2026-12-03') && 'Привет, проверка' || '' }}
@@ -149,7 +152,10 @@ jobs:
               timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit',
               hour: '2-digit', hourCycle: 'h23'
             }).formatToParts(now).filter(p => p.type !== 'literal').map(p => [p.type, p.value]));
-            return { day: parts.year + '-' + parts.month + '-' + parts.day, evening: Number(parts.hour) >= 19 };
+            const calendarDay = parts.year + '-' + parts.month + '-' + parts.day;
+            const evening = Number(parts.hour) >= 19;
+            const reportDay = evening ? calendarDay : new Date(Date.parse(calendarDay + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+            return { reportDay, calendarDay };
           }
 
           function summaryFor(before, after) {
@@ -159,21 +165,30 @@ jobs:
               (change > 0 ? '+' : '−') + Math.abs(change) + '.';
           }
 
+          async function countSubscribers() {
+            for (let attempt = 1; attempt <= 3; attempt++) {
+              try { return await botApi('getChatMemberCount', { chat_id: '@rx_smena' }); }
+              catch (error) { if (attempt === 3) throw error; await wait(attempt * 1000); }
+            }
+          }
+
           async function checkSubscribers() {
-            const { day, evening } = moscowReportTime(new Date());
+            const { reportDay, calendarDay } = moscowReportTime(new Date());
             let previous = null;
             try {
               previous = JSON.parse(fs.readFileSync(subscribersFile, 'utf8'));
               if (!Number.isSafeInteger(previous.count) || previous.count < 0 ||
                    !/^\d{4}-\d{2}-\d{2}$/.test(previous.day)) throw new Error('invalid state');
             } catch (error) { if (error.code !== 'ENOENT') throw error; }
-            if (previous && (!evening || day <= previous.day)) return;
-
-            const count = await botApi('getChatMemberCount', { chat_id: '@rx_smena' });
+            if (previous && reportDay <= previous.day) {
+              if (process.env.SUBSCRIBERS_ONLY === 'true') console.log('RX subscriber window ' + reportDay + ' already checked.');
+              return;
+            }
+            const count = await countSubscribers();
             if (!Number.isSafeInteger(count) || count < 0) throw new Error('invalid Telegram count');
             const message = previous ? summaryFor(previous.count, count) : '';
             if (message) await send(message);
-            fs.writeFileSync(subscribersFile, JSON.stringify({ day, count }));
+            fs.writeFileSync(subscribersFile, JSON.stringify({ day: previous ? reportDay : calendarDay, count }));
             console.log(previous
               ? 'RX subscribers: ' + count + (message ? '; Telegram confirmed the summary.' : '; unchanged, no summary sent.')
               : 'RX subscribers baseline: ' + count + '; no summary sent.');
@@ -260,6 +275,7 @@ jobs:
               console.log('Telegram confirmed the test notification.');
               return;
             }
+            if (process.env.SUBSCRIBERS_ONLY === 'true') { await checkSubscribers(); return; }
             let before = 'unknown';
             try { before = parseState(fs.readFileSync(stateFile, 'utf8').trim()); }
             catch (error) { if (error.code !== 'ENOENT') throw error; }
