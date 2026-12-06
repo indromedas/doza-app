@@ -323,6 +323,7 @@ footer p{margin:0}
 @media (max-width:880px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{min-height:0;padding:12px;gap:6px;border-radius:16px}.tile.big{min-height:0;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}.tile.big .ic{grid-row:span 3}.tile .nm{margin-top:2px}.tile.big .nm{font-size:19px;margin:0}.tile .ic{width:40px;height:40px;border-radius:12px}.tile .ic svg{width:23px;height:23px}}
 @media (min-width:881px){.tile.wide{grid-column:span 2}}
 .tile.ecg-home{grid-column:1/-1}
+#homeChannel .donate-btn{text-decoration:none;white-space:nowrap;display:inline-flex;justify-content:center;align-items:center}
 .pump-row{display:flex;gap:8px;align-items:center}.pump-row .inbox{flex:1;min-width:0}
 .pump-tbl td:first-child{font-family:var(--font-num);color:var(--ink);font-size:13.5px}
 .peds-tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
@@ -459,6 +460,7 @@ html.ecg-open,html.ecg-open body{overflow:hidden}
     <div class="tiles" id="homeTiles"></div>
     <div id="homeFav"></div>
     <div id="homeRecent"></div>
+    <div class="donate share-card" id="homeChannel"><span class="d-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8 9h8m-8 3h8m-8 3h5"/></svg></span><span class="d-t"><b>Новости обновлений</b><span>Анонсы новых функций в канале «RX | На смене».</span></span><a class="donate-btn" href="https://t.me/rx_smena" target="_blank" rel="noopener noreferrer" data-tglink>Открыть канал</a></div>
     <div id="homeShare"></div>
     <div id="homeDonate"></div>
   </section>
@@ -4127,8 +4129,9 @@ function startCode(){
 
 /* ================= Что нового ================= */
 // APP_VER должен совпадать с номером в sw.js (doza-vN) — build.py проверяет
-const APP_VER=35;
+const APP_VER=36;
 const CHANGES=[
+  {v:36,items:['На главной появилась кнопка «Новости обновлений»: она открывает канал «RX | На смене».']},
   {v:35,items:['Плитка «ЭКГ на смене» теперь занимает целый ряд под «Экстренной карточкой» на главной.']},
   {v:34,items:['Новый раздел «ЭКГ на смене»: основы ЭКГ, ритмы (фибрилляция и трепетание предсердий, АВУРТ, желудочковая экстрасистолия, мономорфная ЖТ), ОКС и тренажёр «Угадай ритм». У каждого ритма — лента и разбор по блокам: ЭКГ, патология, критерии, тактика, терапия — со ссылками на клинические рекомендации. Учебный материал: не заменяет клиническое решение и локальный протокол СМП.']},
   {v:33,items:['Новый раздел «Чек-листы»: ТЛТ при ОКСпST, анафилаксия, готовность к интубации, лихорадка без очага у ребёнка, отказ от медицинского вмешательства. У каждого пункта — раздел и страница источника; отметки никуда не отправляются и сбрасываются кнопкой «Новый пациент».','Черновик: врачом не проверен — сообщайте об ошибках в чате канала.']},
