@@ -1,6 +1,6 @@
 /* Офлайн-кэш калькулятора дозировок.
    При каждом обновлении калькулятора увеличивайте VERSION — старый кэш удалится. */
-const VERSION = 'doza-v33';
+const VERSION = 'doza-v34';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'logo-mark.png',
   'fonts/fonts.css', 'fonts/GolosText-cyrillic-0.woff2', 'fonts/GolosText-latin-1.woff2',
   'fonts/JetBrainsMono-cyrillic-2.woff2', 'fonts/JetBrainsMono-latin-3.woff2'];
@@ -30,11 +30,13 @@ self.addEventListener('fetch', e => {
   // Страница: сначала сеть (чтобы приходили обновления), без сети — сохранённая копия.
   // Уникальный адрес и no-store: страница не берётся ни из кэша браузера, ни из кэша CDN GitHub Pages (он держит копию до 10 минут).
   // Адрес документа при этом не меняется — параметры ссылки на расчёт (?s=…) страница читает как прежде.
+  // Справочник «ЭКГ на смене» (ecg.html) открывается в рамке — это тоже навигация; его копия хранится под своим именем.
   if (req.mode === 'navigate' && url.origin === location.origin) {
+    const key = /\/ecg\.html$/.test(url.pathname) ? 'ecg.html' : 'index.html';
     e.respondWith(
       withTimeout(fetch(url.origin + url.pathname + '?fresh=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' }), 4000)
-        .then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put('index.html', copy)); return r; })
-        .catch(() => caches.match('index.html').then(r => r || caches.match('./')))
+        .then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put(key, copy)); return r; })
+        .catch(() => caches.match(key).then(r => r || (key === 'index.html' ? caches.match('./') : r)))
     );
     return;
   }

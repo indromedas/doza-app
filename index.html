@@ -410,6 +410,16 @@ footer p{margin:0}
 .label-card .report{color:var(--muted)}
 .terms .ver{font:12px var(--font-num);color:var(--muted)}
 footer b{color:var(--ink);font-weight:600}
+/* «ЭКГ на смене»: слой раздела поверх калькулятора (справочник — ecg.html в рамке) */
+html.ecg-open,html.ecg-open body{overflow:hidden}
+.ecg-layer{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;background:var(--bg)}
+.ecg-layer[hidden]{display:none}
+.ecg-bar{flex:none;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}
+.ecg-bar-in{max-width:1008px;margin:0 auto;display:flex;align-items:center;gap:10px;min-height:40px}
+.ecg-bar .sb-back{min-height:36px;flex:none}
+.ecg-bar b{font:700 16px var(--font-ui);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ecg-frame{flex:1 1 auto;display:block;width:100%;min-height:0;border:0;background:var(--bg)}
+@media (max-width:420px){.ecg-bar b{font-size:15px}}
 </style>
 </head>
 <body>
@@ -644,7 +654,7 @@ footer b{color:var(--ink);font-weight:600}
         <p><b>Рассказать коллегам.</b> Если RX пригодился — отправьте его тем, кому он тоже поможет. <button type="button" class="copy" data-share-bot>Поделиться ботом</button></p>
         <p><b>Поддержать проект.</b> RX бесплатный. Если он помогает в работе, можно поблагодарить разработчика добровольным переводом — за это не открываются никакие функции. <button type="button" class="copy" data-donate>Поддержать</button></p>
         <p><b>Права.</b> © 2026 indromedas. Использование для личной профессиональной работы — свободно. Копирование, изменение и распространение, в том числе коммерческое, — только с разрешения автора.</p>
-        <p class="ver">Версия <span id="verNum">32</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
+        <p class="ver">Версия <span id="verNum">34</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
       </div>
     </details>
   </footer>
@@ -4116,8 +4126,9 @@ function startCode(){
 
 /* ================= Что нового ================= */
 // APP_VER должен совпадать с номером в sw.js (doza-vN) — build.py проверяет
-const APP_VER=33;
+const APP_VER=34;
 const CHANGES=[
+  {v:34,items:['Новый раздел «ЭКГ на смене»: основы ЭКГ, ритмы (фибрилляция и трепетание предсердий, АВУРТ, желудочковая экстрасистолия, мономорфная ЖТ), ОКС и тренажёр «Угадай ритм». У каждого ритма — лента и разбор по блокам: ЭКГ, патология, критерии, тактика, терапия — со ссылками на клинические рекомендации. Учебный материал: не заменяет клиническое решение и локальный протокол СМП.']},
   {v:33,items:['Новый раздел «Чек-листы»: ТЛТ при ОКСпST, анафилаксия, готовность к интубации, лихорадка без очага у ребёнка, отказ от медицинского вмешательства. У каждого пункта — раздел и страница источника; отметки никуда не отправляются и сбрасываются кнопкой «Новый пациент».','Черновик: врачом не проверен — сообщайте об ошибках в чате канала.']},
   {v:32,items:['Новый раздел «Перфузор»: доза ↔ мл/ч для шприцевого насоса. Вводите своё разведение — RX считает скорость, на сколько хватит шприца и таблицу для титрования.','Поиск теперь находит «Детские нормы», «Антидоты» и отравления.']},
   {v:31,items:['Новый раздел «Детские нормы»: ЧДД, ЧСС и АД по возрасту — таблица ERC 2025.','Новый раздел «Антидоты»: отравление → антидот → карточка с дозой по массе, показания из РЛС.','Кнопка «Поделиться» — отправить RX коллеге в один тап.']},
@@ -4294,12 +4305,14 @@ const HOME_TILES=[
   {t:'sclero',c:'#2B8FD6',nm:'Склеротерапия',sub:'Объём и пределы, пена'},
   {t:'ceap',c:'#7C8AA5',nm:'CEAP',sub:'Классификация ХЗВ, 2020'}
 ];
+/* карточка раздела «ЭКГ на смене» — после всех разделов; открывает слой (ecgLayer), вкладку не меняет */
+function ecgTileHTML(){return '<button type="button" class="tile" style="--tc:#5B5BD6" data-ecg-open><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2-4 3 9 3-13 2.5 10 1.5-2H22"/></svg></span><span class="nm">ЭКГ на смене</span><span class="sub">Справочник и тренажёр ЭКГ</span></button>';}
 function homeTilesHTML(){
   return HOME_TILES.map(x=>{
     const n=x.cnt?parseInt(($('#'+x.cnt)||{}).textContent,10):0;
     const tags=(n?[`${n} ${plural(n,['препарат','препарата','препаратов'])}`]:[]).concat(x.tags||[]);
     return `<button type="button" class="tile${x.big?' big':''}${x.wide?' wide':''}" style="--tc:${x.c}" data-go-tab="${x.t}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${HI[x.t]}</svg></span><span class="nm">${x.nm||SEC_NAME[x.t]}</span><span class="sub">${x.sub}</span>${tags.length?`<span class="tg">${tags.map(g=>`<span>${g}</span>`).join('')}</span>`:''}</button>`;
-  }).join('');
+  }).join('')+ecgTileHTML();
 }
 function favItems(){
   return FAV.map(k=>{const [t,id]=k.split(':');const list=t==='main'?DRUGS:(KITS[t]&&KITS[t].list);const d=list&&list.find(x=>x.id===id);return d?{t,id,name:d.name}:null;}).filter(Boolean);
@@ -5026,6 +5039,87 @@ $('#mainCnt').textContent=DRUGS.length;
   if(window.Telegram&&window.Telegram.WebApp)tgStart();else{const sc=document.getElementById('tgScript');if(sc)sc.addEventListener('load',tgStart);}
   if(!done)checkVersion();
 }
+})();
+</script>
+<div class="ecg-layer" id="ecgLayer" hidden role="dialog" aria-modal="true" aria-labelledby="ecgTitle">
+  <div class="ecg-bar"><div class="ecg-bar-in">
+    <button type="button" class="sb-back" id="ecgBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Назад к калькулятору</button>
+    <b id="ecgTitle">ЭКГ на смене</b>
+  </div></div>
+  <iframe class="ecg-frame" id="ecgFrame" title="ЭКГ на смене: справочник и тренажёр"></iframe>
+</div>
+<script>
+/* «ЭКГ на смене»: раздел поверх калькулятора; выйти — «Назад к калькулятору», кнопка в карточке ритма, Esc
+   или «Назад» Telegram. Калькулятор под слоем не перерисовывается и не перезагружается. */
+(function () {
+  var layer = document.getElementById('ecgLayer'), frame = document.getElementById('ecgFrame'),
+      back = document.getElementById('ecgBack'), opener = null, savedY = 0, ready = false, tgBound = false;
+  function theme() {
+    var t = document.documentElement.getAttribute('data-theme');
+    if (t === 'dark' || t === 'light') return t;
+    return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  function src() { return 'ecg.html?theme=' + theme(); }
+  /* Telegram: «Назад» закрывает раздел, а не мини-приложение */
+  function tgApp() {
+    var tg = window.Telegram && window.Telegram.WebApp;
+    return tg && tg.BackButton && tg.platform && tg.platform !== 'unknown' ? tg : null;
+  }
+  function tgBack() {
+    if (layer.hidden) return;
+    /* обработчик калькулятора тоже слышит «Назад» и на главной прячет кнопку — пока раздел открыт, вернуть её */
+    setTimeout(function () { var tg = tgApp(); if (tg && !layer.hidden) { try { tg.BackButton.show(); } catch (e) {} } }, 0);
+    if (ready && frame.contentWindow) frame.contentWindow.postMessage({ rxEcg: 'back-key' }, '*');
+    else close();
+  }
+  function tgShow() {
+    var tg = tgApp();
+    if (!tg) return;
+    try {
+      if (!tgBound) { tg.BackButton.onClick(tgBack); tgBound = true; }
+      tg.BackButton.show();
+    } catch (e) {}
+  }
+  function tgRestore() {
+    var tg = tgApp();
+    if (!tg) return;
+    try { if (typeof syncTgBack === 'function') syncTgBack(); else tg.BackButton.hide(); } catch (e) {}
+  }
+  function open(btn) {
+    opener = btn; savedY = window.scrollY; ready = false;
+    frame.src = src();
+    layer.hidden = false;
+    document.documentElement.classList.add('ecg-open');
+    back.focus({ preventScroll: true });
+    tgShow();
+  }
+  function close() {
+    if (layer.hidden) return;
+    layer.hidden = true;
+    frame.src = 'about:blank';  // лента и тренажёр останавливаются
+    ready = false;
+    document.documentElement.classList.remove('ecg-open');
+    window.scrollTo(0, savedY);
+    tgRestore();
+    var t = opener && document.contains(opener) ? opener : document.querySelector('[data-ecg-open]');
+    if (t) t.focus({ preventScroll: true });
+  }
+  frame.addEventListener('load', function () { ready = !layer.hidden && frame.src.indexOf('ecg.html') !== -1; });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-ecg-open]');
+    if (b) { e.preventDefault(); open(b); }
+  });
+  back.addEventListener('click', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !layer.hidden) close(); });
+  window.addEventListener('message', function (e) {
+    if (e.source === frame.contentWindow && e.data && e.data.rxEcg === 'back') close();
+  });
+  /* тема калькулятора сменилась, пока раздел открыт (Telegram или система) */
+  function pushTheme() {
+    if (!layer.hidden && ready && frame.contentWindow) frame.contentWindow.postMessage({ rxEcg: 'theme', theme: theme() }, '*');
+  }
+  new MutationObserver(pushTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', pushTheme); }
 })();
 </script>
 
