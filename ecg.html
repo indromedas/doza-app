@@ -2,6 +2,8 @@
 <html lang="ru" data-rx-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="fonts/fonts.css">
 <script>/* RX: тема калькулятора — из адреса (ecg.html?theme=dark) */document.documentElement.setAttribute('data-rx-theme', /[?&]theme=dark(&|$)/.test(location.search) ? 'dark' : 'light');</script>
 <title>ЭКГ на смене · RX · прототип</title>
@@ -2733,7 +2735,7 @@ showCase();draw();setPlay(!matchMedia('(prefers-reduced-motion: reduce)').matche
 <script>/* превью внутри RX: возврат к калькулятору, якоря блоков, выбор темы на телефоне, тема RX */
 (function () {
   var inRx = window.parent !== window;
-  function toRx() { window.parent.postMessage({ rxEcg: 'back' }, '*'); }
+  function toRx() { window.parent.postMessage({ rxEcg: 'back' }, location.origin); }
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.reference-tabs [role="tab"]'));
   var btn = document.getElementById('topic-btn'), list = document.getElementById('topic-list'),
       nameEl = document.getElementById('topic-name');
@@ -2785,7 +2787,7 @@ showCase();draw();setPlay(!matchMedia('(prefers-reduced-motion: reduce)').matche
     if (inRx) { e.preventDefault(); toRx(); }
   });
   window.addEventListener('message', function (e) {
-    if (e.source !== window.parent || !e.data) return;
+    if (e.source !== window.parent || e.origin !== location.origin || !e.data) return;
     if (e.data.rxEcg === 'theme') document.documentElement.setAttribute('data-rx-theme', e.data.theme === 'dark' ? 'dark' : 'light');
     if (e.data.rxEcg === 'back-key') { if (pickerOpen()) closePicker(true); else toRx(); }  /* «Назад» Telegram */
   });

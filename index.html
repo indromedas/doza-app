@@ -657,7 +657,7 @@ html.ecg-open,html.ecg-open body{overflow:hidden}
         <p><b>Рассказать коллегам.</b> Если RX пригодился — отправьте его тем, кому он тоже поможет. <button type="button" class="copy" data-share-bot>Поделиться ботом</button></p>
         <p><b>Поддержать проект.</b> RX бесплатный. Если он помогает в работе, можно поблагодарить разработчика добровольным переводом — за это не открываются никакие функции. <button type="button" class="copy" data-donate>Поддержать</button></p>
         <p><b>Права.</b> © 2026 indromedas. Использование для личной профессиональной работы — свободно. Копирование, изменение и распространение, в том числе коммерческое, — только с разрешения автора.</p>
-        <p class="ver">Версия <span id="verNum">34</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
+        <p class="ver">Версия <span id="verNum">37</span> · данные сверены в ноябре 2026 года · <button type="button" class="copy" id="showChanges">Что нового</button></p>
       </div>
     </details>
   </footer>
@@ -3950,8 +3950,8 @@ function buildSclero(){
     <div class="field"><span class="lbl" id="scConcLbl">Концентрация</span><div class="chips" role="radiogroup" aria-labelledby="scConcLbl">${D.conc.map(c=>`<input type="radio" name="scConc" id="${cid(c)}" value="${c}"${c===sc.conc?' checked':''}><label for="${cid(c)}">${pc(c)}${I.rec.includes(c)?' ★':''}</label>`).join('')}</div><span class="hint">★ — рекомендовано инструкцией для выбранных вен</span></div>
     ${I.tech==='foam'?`<div class="field"><label class="lbl" for="scRatio">Пена: раствор + воздух</label><div class="inbox"><select id="scRatio"><option value="4"${sc.ratio===4?' selected':''}>1 + 4 (метод Тессари)</option><option value="3"${sc.ratio===3?' selected':''}>1 + 3</option></select></div></div>`:''}
     <div class="two">
-      <div class="field"><label class="lbl" for="scVol">${I.tech==='foam'?'Пены':'Раствора'} на инъекцию</label><div class="inbox"><input id="scVol" inputmode="decimal" autocomplete="off" value="${nf(sc.vol,2)}"><span class="u">мл</span></div></div>
-      <div class="field"><label class="lbl" for="scN">Число инъекций</label><div class="inbox"><input id="scN" inputmode="numeric" autocomplete="off" value="${sc.n}"><span class="u">за сеанс</span></div></div>
+      <div class="field"><label class="lbl" for="scVol">${I.tech==='foam'?'Пены':'Раствора'} на инъекцию</label><div class="inbox"><input id="scVol" inputmode="decimal" autocomplete="off" value="${isFinite(+sc.vol)?nf(+sc.vol,2):''}"><span class="u">мл</span></div></div>
+      <div class="field"><label class="lbl" for="scN">Число инъекций</label><div class="inbox"><input id="scN" inputmode="numeric" autocomplete="off" value="${isFinite(+sc.n)?+sc.n:''}"><span class="u">за сеанс</span></div></div>
     </div>
   </div>`;
   sc.built=sc.drug+'|'+I.id;
@@ -4112,13 +4112,39 @@ function shareURL(code){
   if(!code)return APP_URL;
   return BOT_APP&&code.length<=500?BOT_APP+'?startapp='+code:APP_URL+'?s='+code;
 }
+/* Ссылка приходит извне: берём только то, что есть в калькуляторе. Неизвестный препарат, форма, режим, схема,
+   вариант укладки или параметр склеротерапии — ссылка не открывается; поле пациента не того вида — остаётся пустым. */
+function cleanShared(o){
+  if(!o||typeof o!=='object'||Array.isArray(o)||typeof o.t!=='string'||!TABS.includes(o.t))return null;
+  const has=(a,v)=>typeof v==='string'&&Array.isArray(a)&&a.some(x=>x&&x.id===v);
+  const own=(obj,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(obj,k);
+  const src=o.p&&typeof o.p==='object'&&!Array.isArray(o.p)?o.p:{};
+  const num=v=>{if(typeof v==='number'&&isFinite(v)&&v>=0)v=String(v);return typeof v==='string'&&/^\d{1,4}(?:[.,]\d{1,3})?$/.test(v)?v:'';};
+  const p={y:num(src.y),m:num(src.m),sex:src.sex==='f'?'f':'m',w:num(src.w),h:num(src.h),cr:num(src.cr),
+    cu:src.cu==='mgdl'?'mgdl':'umol',preg:['t1','t2','t3','lact'].includes(src.preg)?src.preg:'',liver:src.liver===true};
+  const r={tab:o.t,p};
+  if(o.t==='main'){
+    const d=DRUGS.find(x=>x.id===o.i);if(!d)return null;r.id=d.id;
+    if(o.f!=null){if(!has(d.forms,o.f))return null;r.form=o.f;}
+    if(o.m!=null){if(!has(d.modes,o.m))return null;r.mode=o.m;}
+  }else if(KITS[o.t]){
+    if(o.t==='smp'){const v=o.v==null?'gen':o.v;if(v!=='gen'&&v!=='rean')return null;r.variant=v;}
+    const d=[...KITS[o.t].list,...(o.t==='smp'?REANIM:[])].find(x=>x.id===o.i);if(!d)return null;r.id=d.id;
+    if(o.f!=null){if(!has(d.forms,o.f))return null;r.form=o.f;}
+    if(o.r!=null){if(!has(d.regs,o.r))return null;r.reg=o.r;}
+  }else if(o.t==='sclero'){
+    const s=o.s;if(!s||typeof s!=='object'||!own(SCL,s.drug))return null;
+    const D=SCL[s.drug],ok=x=>typeof x==='number'&&isFinite(x)&&x>=0&&x<=1000;
+    if(!has(D.ind,s.ind)||!D.conc.includes(s.conc)||!ok(s.vol)||!ok(s.n))return null;
+    const ratio=s.ratio==null?initialSclero.ratio:s.ratio;if(ratio!==3&&ratio!==4)return null;
+    r.sc={drug:s.drug,ind:s.ind,conc:s.conc,vol:s.vol,n:Math.round(s.n),ratio};
+  }
+  return r;
+}
 function openShared(code){
-  let o;try{o=JSON.parse(b64d(code));}catch(err){return false;}
-  if(!o||!TABS.includes(o.t))return false;
-  if(o.t==='main'&&!DRUGS.some(d=>d.id===o.i))return false;
-  if(KITS[o.t]&&![...KITS[o.t].list,...(o.t==='smp'?REANIM:[])].some(d=>d.id===o.i))return false;
-  const p=Object.assign({y:'',m:'',sex:'m',w:'',h:'',cr:'',cu:'umol',preg:'',liver:false},o.p||{});
-  try{restoreHist({tab:o.t,id:o.i,form:o.f,mode:o.m,reg:o.r,variant:o.v,sc:o.s,p});}catch(err){return false;}
+  let o;try{o=JSON.parse(b64d(String(code).slice(0,4000)));}catch(err){return false;}
+  const e=cleanShared(o);if(!e)return false;
+  try{restoreHist(e);}catch(err){return false;}
   showNotice('Открыт расчёт по ссылке','Проверьте данные пациента перед применением.');
   return true;
 }
@@ -4129,8 +4155,9 @@ function startCode(){
 
 /* ================= Что нового ================= */
 // APP_VER должен совпадать с номером в sw.js (doza-vN) — build.py проверяет
-const APP_VER=36;
+const APP_VER=37;
 const CHANGES=[
+  {v:37,items:['Защита ссылок на расчёт: ссылка открывается, только если препарат, форма и параметры есть в калькуляторе; данные из ссылки больше не попадают в страницу как разметка.','Офлайн-копия калькулятора надёжнее: ошибка сайта или открытая посторонняя страница больше не заменяют сохранённый калькулятор.']},
   {v:36,items:['На главной появилась кнопка «Новости обновлений»: она открывает канал «RX | На смене».']},
   {v:35,items:['Плитка «ЭКГ на смене» теперь занимает целый ряд под «Экстренной карточкой» на главной.']},
   {v:34,items:['Новый раздел «ЭКГ на смене»: основы ЭКГ, ритмы (фибрилляция и трепетание предсердий, АВУРТ, желудочковая экстрасистолия, мономорфная ЖТ), ОКС и тренажёр «Угадай ритм». У каждого ритма — лента и разбор по блокам: ЭКГ, патология, критерии, тактика, терапия — со ссылками на клинические рекомендации. Учебный материал: не заменяет клиническое решение и локальный протокол СМП.']},
@@ -5075,7 +5102,7 @@ $('#mainCnt').textContent=DRUGS.length;
     if (layer.hidden) return;
     /* обработчик калькулятора тоже слышит «Назад» и на главной прячет кнопку — пока раздел открыт, вернуть её */
     setTimeout(function () { var tg = tgApp(); if (tg && !layer.hidden) { try { tg.BackButton.show(); } catch (e) {} } }, 0);
-    if (ready && frame.contentWindow) frame.contentWindow.postMessage({ rxEcg: 'back-key' }, '*');
+    if (ready && frame.contentWindow) frame.contentWindow.postMessage({ rxEcg: 'back-key' }, location.origin);
     else close();
   }
   function tgShow() {
@@ -5118,11 +5145,11 @@ $('#mainCnt').textContent=DRUGS.length;
   back.addEventListener('click', close);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !layer.hidden) close(); });
   window.addEventListener('message', function (e) {
-    if (e.source === frame.contentWindow && e.data && e.data.rxEcg === 'back') close();
+    if (e.source === frame.contentWindow && e.origin === location.origin && e.data && e.data.rxEcg === 'back') close();
   });
   /* тема калькулятора сменилась, пока раздел открыт (Telegram или система) */
   function pushTheme() {
-    if (!layer.hidden && ready && frame.contentWindow) frame.contentWindow.postMessage({ rxEcg: 'theme', theme: theme() }, '*');
+    if (!layer.hidden && ready && frame.contentWindow) frame.contentWindow.postMessage({ rxEcg: 'theme', theme: theme() }, location.origin);
   }
   new MutationObserver(pushTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', pushTheme); }
