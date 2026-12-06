@@ -322,6 +322,7 @@ footer p{margin:0}
 .tile .tg span{font:700 10.5px var(--font-ui);letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:6px;background:color-mix(in srgb,var(--tc) 16%,transparent);color:color-mix(in srgb,var(--tc) 75%,var(--ink))}
 @media (max-width:880px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{min-height:0;padding:12px;gap:6px;border-radius:16px}.tile.big{min-height:0;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}.tile.big .ic{grid-row:span 3}.tile .nm{margin-top:2px}.tile.big .nm{font-size:19px;margin:0}.tile .ic{width:40px;height:40px;border-radius:12px}.tile .ic svg{width:23px;height:23px}}
 @media (min-width:881px){.tile.wide{grid-column:span 2}}
+.tile.ecg-home{grid-column:1/-1}
 .pump-row{display:flex;gap:8px;align-items:center}.pump-row .inbox{flex:1;min-width:0}
 .pump-tbl td:first-child{font-family:var(--font-num);color:var(--ink);font-size:13.5px}
 .peds-tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
@@ -4126,8 +4127,9 @@ function startCode(){
 
 /* ================= Что нового ================= */
 // APP_VER должен совпадать с номером в sw.js (doza-vN) — build.py проверяет
-const APP_VER=34;
+const APP_VER=35;
 const CHANGES=[
+  {v:35,items:['Плитка «ЭКГ на смене» теперь занимает целый ряд под «Экстренной карточкой» на главной.']},
   {v:34,items:['Новый раздел «ЭКГ на смене»: основы ЭКГ, ритмы (фибрилляция и трепетание предсердий, АВУРТ, желудочковая экстрасистолия, мономорфная ЖТ), ОКС и тренажёр «Угадай ритм». У каждого ритма — лента и разбор по блокам: ЭКГ, патология, критерии, тактика, терапия — со ссылками на клинические рекомендации. Учебный материал: не заменяет клиническое решение и локальный протокол СМП.']},
   {v:33,items:['Новый раздел «Чек-листы»: ТЛТ при ОКСпST, анафилаксия, готовность к интубации, лихорадка без очага у ребёнка, отказ от медицинского вмешательства. У каждого пункта — раздел и страница источника; отметки никуда не отправляются и сбрасываются кнопкой «Новый пациент».','Черновик: врачом не проверен — сообщайте об ошибках в чате канала.']},
   {v:32,items:['Новый раздел «Перфузор»: доза ↔ мл/ч для шприцевого насоса. Вводите своё разведение — RX считает скорость, на сколько хватит шприца и таблицу для титрования.','Поиск теперь находит «Детские нормы», «Антидоты» и отравления.']},
@@ -4305,14 +4307,15 @@ const HOME_TILES=[
   {t:'sclero',c:'#2B8FD6',nm:'Склеротерапия',sub:'Объём и пределы, пена'},
   {t:'ceap',c:'#7C8AA5',nm:'CEAP',sub:'Классификация ХЗВ, 2020'}
 ];
-/* карточка раздела «ЭКГ на смене» — после всех разделов; открывает слой (ecgLayer), вкладку не меняет */
-function ecgTileHTML(){return '<button type="button" class="tile" style="--tc:#5B5BD6" data-ecg-open><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2-4 3 9 3-13 2.5 10 1.5-2H22"/></svg></span><span class="nm">ЭКГ на смене</span><span class="sub">Справочник и тренажёр ЭКГ</span></button>';}
+/* карточка раздела «ЭКГ на смене» — после экстренной карточки; открывает слой (ecgLayer), вкладку не меняет */
+function ecgTileHTML(){return '<button type="button" class="tile big ecg-home" style="--tc:#5B5BD6" data-ecg-open><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2-4 3 9 3-13 2.5 10 1.5-2H22"/></svg></span><span class="nm">ЭКГ на смене</span><span class="sub">Справочник и тренажёр ЭКГ</span></button>';}
 function homeTilesHTML(){
   return HOME_TILES.map(x=>{
     const n=x.cnt?parseInt(($('#'+x.cnt)||{}).textContent,10):0;
     const tags=(n?[`${n} ${plural(n,['препарат','препарата','препаратов'])}`]:[]).concat(x.tags||[]);
-    return `<button type="button" class="tile${x.big?' big':''}${x.wide?' wide':''}" style="--tc:${x.c}" data-go-tab="${x.t}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${HI[x.t]}</svg></span><span class="nm">${x.nm||SEC_NAME[x.t]}</span><span class="sub">${x.sub}</span>${tags.length?`<span class="tg">${tags.map(g=>`<span>${g}</span>`).join('')}</span>`:''}</button>`;
-  }).join('')+ecgTileHTML();
+    const tile = `<button type="button" class="tile${x.big?' big':''}${x.wide?' wide':''}" style="--tc:${x.c}" data-go-tab="${x.t}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${HI[x.t]}</svg></span><span class="nm">${x.nm||SEC_NAME[x.t]}</span><span class="sub">${x.sub}</span>${tags.length?`<span class="tg">${tags.map(g=>`<span>${g}</span>`).join('')}</span>`:''}</button>`;
+    return tile+(x.t==='card'?ecgTileHTML():'');
+  }).join('');
 }
 function favItems(){
   return FAV.map(k=>{const [t,id]=k.split(':');const list=t==='main'?DRUGS:(KITS[t]&&KITS[t].list);const d=list&&list.find(x=>x.id===id);return d?{t,id,name:d.name}:null;}).filter(Boolean);
